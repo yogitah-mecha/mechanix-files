@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
+import 'package:widgets/widgets.dart';
 
 class RecentFilesList extends StatelessWidget {
   final List<FileSystemEntity> filesList;
@@ -49,28 +49,22 @@ class RecentFilesList extends StatelessWidget {
           final fullPath = entity.key;
           final file = entity.value;
 
-          return ListTile(
-            leading: Image.asset(
-              file.iconPath,
-              height: 24,
-              width: 24,
-              color: AppColors.onSurface,
-            ),
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
 
-            title: Text(
+          return MechanixListTile(
+            gap: 16,
+            leadingIconColor: colorScheme.onSurfaceVariant,
+            leadingWidgets: [ImageIcon(AssetImage(file.iconPath), size: 24)],
+            label: Text(
               file.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyLarge,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colorScheme.onSurface,
+              ),
             ),
-
-            subtitle: Text(
-              fullPath,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-
+            supportingText: fullPath,
             onTap: () => onTap(fullPath),
           );
         },

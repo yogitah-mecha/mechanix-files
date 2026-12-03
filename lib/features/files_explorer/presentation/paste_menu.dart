@@ -1,6 +1,4 @@
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
-import 'package:mechanix_files/core/widgets/menu_row.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
@@ -8,6 +6,7 @@ import 'package:mechanix_files/features/files_explorer/controllers/file_manager_
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:widgets/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PasteActionsMenu extends StatelessWidget {
@@ -51,21 +50,23 @@ class PasteActionsMenu extends StatelessWidget {
         final isMoveMode = filesState.isMoveMode;
 
         return Material(
-          color: const Color(0xFF1F1F1F),
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Align(
                 alignment: Alignment.centerRight,
-                child: CustomIconButton.icon(
-                  iconData: Icons.close,
-                  onPressed: closePasteActionsSheet,
-                ),
+                child: MechanixIconButton.standard(
+              icon: const Icon(Icons.close),
+              onPressed: closePasteActionsSheet,
+            ),
               ),
 
-              MenuRow(
-                iconPath: FileIcons.createFolder,
-                title: AppLocalizations.of(
+              MechanixListTile(
+                leadingWidgets: const [
+              ImageIcon(AssetImage(FileIcons.createFolder), size: 24),
+            ],
+                labelText: AppLocalizations.of(
                   context,
                 )!.pasteInNewFolder(itemCount),
                 onTap: () {
@@ -76,9 +77,11 @@ class PasteActionsMenu extends StatelessWidget {
                 enabled: isMoveMode && !isHomePage,
               ),
 
-              MenuRow(
-                iconPath: FileIcons.paste,
-                title: AppLocalizations.of(context)!.paste,
+              MechanixListTile(
+                leadingWidgets: const [
+              ImageIcon(AssetImage(FileIcons.paste), size: 24),
+            ],
+                labelText: AppLocalizations.of(context)!.paste,
                 onTap: () {
                   closePasteActionsSheet();
                   state?.handlePaste();
@@ -87,9 +90,11 @@ class PasteActionsMenu extends StatelessWidget {
                 enabled: !isHomePage,
               ),
 
-              MenuRow(
-                iconPath: FileIcons.close,
-                title: AppLocalizations.of(context)!.cancel,
+              MechanixListTile(
+                leadingWidgets: const [
+              ImageIcon(AssetImage(FileIcons.close), size: 24),
+            ],
+                labelText: AppLocalizations.of(context)!.cancel,
                 onTap: () {
                   closePasteActionsSheet();
 

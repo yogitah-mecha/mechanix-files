@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
@@ -41,6 +40,16 @@ class ExplorerBreadcrumbs extends StatelessWidget {
   Widget build(BuildContext context) {
     _scrollToEnd();
 
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final headerStyle = theme.textTheme.titleLarge?.copyWith(
+      color: colorScheme.onSurface,
+    );
+    TextStyle? crumbStyle(bool isLast) => theme.textTheme.titleLarge?.copyWith(
+      fontWeight: isLast ? FontWeight.w500 : FontWeight.w400,
+      color: isLast ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
+    );
+
     /// ---------------- COPY / MOVE MODE HEADER ----------------
     if (isCopyMode || isMoveMode) {
       final count = isCopyMode ? copiedItemCount : movedItemCount;
@@ -71,12 +80,12 @@ class ExplorerBreadcrumbs extends StatelessWidget {
                       : AppLocalizations.of(
                         context,
                       )!.copyMoveMultipleItems(label, count),
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  style: headerStyle,
                 ),
 
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(">"),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(">", style: crumbStyle(false)),
                 ),
 
                 /// ---------------- BREADCRUMBS ----------------
@@ -118,28 +127,17 @@ class ExplorerBreadcrumbs extends StatelessWidget {
                               ),
                               child: Text(
                                 item['label']!,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.labelLarge?.copyWith(
-                                  fontWeight:
-                                      isLast
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                  color:
-                                      isLast
-                                          ? AppColors.onSurface
-                                          : AppColors.onSurfaceVariant,
-                                ),
+                                style: crumbStyle(isLast),
                               ),
                             ),
                           ),
                         ),
 
                         if (!isLast)
-                          const Icon(
+                          Icon(
                             Icons.chevron_right,
                             size: 28,
-                            color: AppColors.onSurfaceVariant,
+                            color: colorScheme.onSurfaceVariant,
                           ),
                       ],
                     );
@@ -159,14 +157,14 @@ class ExplorerBreadcrumbs extends StatelessWidget {
           AppLocalizations.of(context)!.selectedItems(selectionCount),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: headerStyle,
         );
       }
 
       if (selectionCount == 0 && isCopyMode == false && isMoveMode == false) {
         return Text(
           AppLocalizations.of(context)!.noSelection,
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: headerStyle,
         );
       }
     }
@@ -175,7 +173,7 @@ class ExplorerBreadcrumbs extends StatelessWidget {
     if (isSearching) {
       return Text(
         AppLocalizations.of(context)!.searchResults(searchCount),
-        style: Theme.of(context).textTheme.headlineMedium,
+        style: headerStyle,
       );
     }
 
@@ -227,25 +225,16 @@ class ExplorerBreadcrumbs extends StatelessWidget {
                         child: Text(
                           item['label']!,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelLarge?.copyWith(
-                            fontWeight:
-                                isLast ? FontWeight.w600 : FontWeight.w400,
-                            color:
-                                isLast
-                                    ? AppColors.onSurface
-                                    : AppColors.onSurfaceVariant,
-                          ),
+                          style: crumbStyle(isLast),
                         ),
                       ),
                     ),
                   ),
                   if (!isLast)
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
                       size: 28,
-                      color: AppColors.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                 ],
               );

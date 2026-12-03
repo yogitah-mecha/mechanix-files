@@ -3,7 +3,6 @@ import 'package:file/memory.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/single_select_action_menu.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
@@ -13,6 +12,7 @@ import 'package:mechanix_files/main.dart' as app;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:widgets/widgets.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -24,14 +24,16 @@ void main() {
   late String srcPath;
   late String destPath;
 
-  Finder findCustomIconButtonByAsset(String assetPath) {
+  Finder findIconButtonByAsset(String assetPath) {
     return find.byWidgetPredicate((widget) {
-      if (widget is! CustomIconButton) return false;
+      if (widget is! MechanixIconButton) return false;
 
       final icon = widget.icon;
 
-      return icon is Image &&
+      return icon is ImageIcon &&
+
           icon.image is AssetImage &&
+
           (icon.image as AssetImage).assetName == assetPath;
     });
   }
@@ -45,7 +47,7 @@ void main() {
   }
 
   Finder findItemTile(String name) {
-    return find.ancestor(of: findItem(name), matching: find.byType(ListTile));
+    return find.ancestor(of: findItem(name), matching: find.byType(MechanixListTile));
   }
 
   setUp(() {
@@ -99,7 +101,7 @@ void main() {
 
         // Back to home (pop all explorer pages to return to FileHomePage)
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           expect(backButton, findsWidgets);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
@@ -113,7 +115,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1000));
 
         // Confirm paste
-        final checkButton = findCustomIconButtonByAsset(FileIcons.check);
+        final checkButton = findIconButtonByAsset(FileIcons.check);
         expect(checkButton, findsWidgets);
         await tester.tap(checkButton.last);
         await tester.pumpAndSettle();
@@ -123,7 +125,7 @@ void main() {
 
         // Back home (pop all explorer pages to return to FileHomePage)
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           expect(backButton, findsWidgets);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
@@ -155,7 +157,7 @@ void main() {
 
         // Back home (pop all explorer pages to return to FileHomePage)
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -168,7 +170,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1000));
 
         // Confirm paste
-        final checkButton2 = findCustomIconButtonByAsset(FileIcons.check);
+        final checkButton2 = findIconButtonByAsset(FileIcons.check);
         expect(checkButton2, findsWidgets);
         await tester.tap(checkButton2.last);
         await tester.pumpAndSettle();
@@ -179,7 +181,7 @@ void main() {
 
         // Back home (pop all explorer pages to return to FileHomePage)
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -232,7 +234,7 @@ void main() {
 
         // Back home to clean stack
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -261,7 +263,7 @@ void main() {
 
         // Back home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -308,7 +310,7 @@ void main() {
 
         // Back home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -354,7 +356,7 @@ void main() {
 
         // Back home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }

@@ -1,7 +1,5 @@
 import 'package:ellipsized_text/ellipsized_text.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
@@ -9,6 +7,7 @@ import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
+import 'package:widgets/widgets.dart';
 
 class FileDetailsDialog extends StatelessWidget {
   final String path;
@@ -44,7 +43,11 @@ class FileDetailsDialog extends StatelessWidget {
           final readable = (details.mode & 0x100) != 0 ? 'Yes' : 'No';
           final writable = (details.mode & 0x80) != 0 ? 'Yes' : 'No';
 
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
+
           return Material(
+            color: colorScheme.surfaceContainerLow,
             child: SafeArea(
               top: false,
               child: Padding(
@@ -54,16 +57,13 @@ class FileDetailsDialog extends StatelessWidget {
                   children: [
                     Align(
                       alignment: Alignment.centerRight,
-                      child: CustomIconButton.icon(
-                        iconData: Icons.close,
+                      child: MechanixIconButton.standard(
+                        icon: const Icon(Icons.close),
                         onPressed: () => onClose(),
                       ),
                     ),
 
-                    const Divider(
-                      height: 1,
-                      color: AppColors.backgroundVariant,
-                    ),
+                    const MechanixDivider(),
 
                     const SizedBox(height: 8),
 
@@ -74,8 +74,9 @@ class FileDetailsDialog extends StatelessWidget {
                       children: [
                         Text(
                           AppLocalizations.of(context)!.fileInfo,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(color: AppColors.onSurface),
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: colorScheme.onSurface,
+                          ),
                         ),
 
                         Row(
@@ -86,17 +87,18 @@ class FileDetailsDialog extends StatelessWidget {
                                 fileItem.name,
                                 type: EllipsisType.middle,
                                 textAlign: TextAlign.right,
-                                style: Theme.of(context).textTheme.bodyMedium,
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
 
                             const SizedBox(width: 10),
 
-                            Image.asset(
-                              fileItem.iconPath,
-                              width: 22,
-                              height: 22,
-                              color: Colors.white70,
+                            ImageIcon(
+                              AssetImage(fileItem.iconPath),
+                              size: 22,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ],
                         ),
@@ -161,12 +163,20 @@ class DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
 
           const SizedBox(width: 16),
 
@@ -174,7 +184,9 @@ class DetailRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: Theme.of(context).textTheme.bodySmall,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurface,
+              ),
             ),
           ),
         ],

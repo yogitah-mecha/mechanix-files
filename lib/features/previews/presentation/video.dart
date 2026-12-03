@@ -1,12 +1,11 @@
 import 'dart:io';
 
-import 'package:mechanix_files/core/theme/app_theme.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:mechanix_files/features/previews/presentation/time_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:widgets/widgets.dart';
 
 class VideoPreview extends StatefulWidget {
   final BuildContext rootContext;
@@ -101,24 +100,25 @@ class _VideoPreviewState extends State<VideoPreview> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     if (_hasError) {
       return Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: Colors.black,
-          elevation: 0,
-          title: Text(widget.filePath.split('/').last),
+        backgroundColor: colorScheme.surfaceContainerLowest,
+        appBar: buildPreviewAppBar(
+          context: context,
+          path: widget.filePath,
+          state: widget.state,
+          rootContext: widget.rootContext,
         ),
         body: Center(
           child: Text(
             'Error loading video preview',
-            style: Theme.of(context).textTheme.labelSmall,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        bottomNavigationBar: PreviewActionBar(
-          path: widget.filePath,
-          state: widget.state,
-          rootContext: widget.rootContext,
         ),
       );
     }
@@ -142,10 +142,12 @@ class _VideoPreviewState extends State<VideoPreview> {
     final currentSliderValue = _isDragging ? _dragValue : sliderValue;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        title: Text(widget.filePath.split('/').last),
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      appBar: buildPreviewAppBar(
+        context: context,
+        path: widget.filePath,
+        state: widget.state,
+        rootContext: context,
       ),
 
       body: GestureDetector(
@@ -167,7 +169,9 @@ class _VideoPreviewState extends State<VideoPreview> {
             AnimatedOpacity(
               opacity: _showControls ? 1 : 0,
               duration: const Duration(milliseconds: 200),
-              child: Container(color: Colors.black38),
+              child: Container(
+                color: colorScheme.scrim.withValues(alpha: 0.38),
+              ),
             ),
 
             /// Center Play/Pause Button
@@ -194,13 +198,13 @@ class _VideoPreviewState extends State<VideoPreview> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.black45,
+                    color: colorScheme.scrim.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(40),
                   ),
                   padding: const EdgeInsets.all(12),
                   child: Icon(
                     controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
-                    color: Colors.white,
+                    color: colorScheme.onSurface,
                     size: 48,
                   ),
                 ),
@@ -211,9 +215,9 @@ class _VideoPreviewState extends State<VideoPreview> {
       ),
 
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundVariant,
-          borderRadius: BorderRadius.only(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(8),
             topRight: Radius.circular(8),
           ),
@@ -229,12 +233,13 @@ class _VideoPreviewState extends State<VideoPreview> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
                     children: [
-                      CustomIconButton.icon(
-                        iconData:
-                            controller.value.isPlaying
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                        iconSize: 28,
+                      MechanixIconButton.standard(
+                        type: IconButtonType.rounded,
+                        icon: Icon(
+                          controller.value.isPlaying
+                              ? Icons.pause
+                              : Icons.play_arrow,
+                        ),
                         onPressed: () async {
                           if (_isDisposed || !controller.value.isInitialized) {
                             return;
@@ -257,72 +262,59 @@ class _VideoPreviewState extends State<VideoPreview> {
                       const SizedBox(width: 14),
 
                       Expanded(
-                        child: SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 6,
-                            thumbShape: const RoundSliderThumbShape(
-                              enabledThumbRadius: 8,
-                            ),
-                            overlayShape: const RoundSliderOverlayShape(
-                              overlayRadius: 0,
-                            ),
-                          ),
-                          child: Slider(
-                            min: 0.0,
-                            max: sliderMax,
+                        child: MechanixSlider(
+                          min: 0.0,
+                          max: sliderMax,
+                          showValueLabel: false,
 
-                            /// Use drag value while dragging
-                            value: currentSliderValue.clamp(0.0, sliderMax),
+                          /// Use drag value while dragging
+                          value: currentSliderValue.clamp(0.0, sliderMax),
 
-                            activeColor: Colors.white,
-                            inactiveColor: Colors.white24,
-                            thumbColor: Colors.white,
+                          /// Start dragging
+                          onChangeStart: (value) {
+                            _isDragging = true;
+                            _dragValue = value;
+                          },
 
-                            /// Start dragging
-                            onChangeStart: (value) {
-                              _isDragging = true;
+                          /// Update temporary drag position
+                          onChanged: (value) {
+                            setState(() {
                               _dragValue = value;
-                            },
+                            });
+                          },
 
-                            /// Update temporary drag position
-                            onChanged: (value) {
+                          /// Seek only when user releases slider
+                          /// This prevents continuous seek calls
+                          onChangeEnd: (value) async {
+                            if (_isDisposed ||
+                                !controller.value.isInitialized) {
+                              return;
+                            }
+
+                            try {
+                              await controller.seekTo(
+                                Duration(milliseconds: value.toInt()),
+                              );
+                            } catch (_) {}
+
+                            if (mounted) {
                               setState(() {
-                                _dragValue = value;
+                                _isDragging = false;
                               });
-                            },
-
-                            /// Seek only when user releases slider
-                            /// This prevents continuous seek calls
-                            onChangeEnd: (value) async {
-                              if (_isDisposed ||
-                                  !controller.value.isInitialized) {
-                                return;
-                              }
-
-                              try {
-                                await controller.seekTo(
-                                  Duration(milliseconds: value.toInt()),
-                                );
-                              } catch (_) {}
-
-                              if (mounted) {
-                                setState(() {
-                                  _isDragging = false;
-                                });
-                              }
-                            },
-                          ),
+                            }
+                          },
                         ),
                       ),
 
                       const SizedBox(width: 14),
 
-                      CustomIconButton.icon(
-                        iconData:
-                            controller.value.volume > 0
-                                ? Icons.volume_up
-                                : Icons.volume_off,
-                        iconSize: 28,
+                      MechanixIconButton.standard(
+                        type: IconButtonType.rounded,
+                        icon: Icon(
+                          controller.value.volume > 0
+                              ? Icons.volume_up
+                              : Icons.volume_off,
+                        ),
                         onPressed: () async {
                           try {
                             if (controller.value.volume > 0) {
@@ -352,12 +344,6 @@ class _VideoPreviewState extends State<VideoPreview> {
                   ),
                 ),
               ],
-            ),
-
-            PreviewActionBar(
-              path: widget.filePath,
-              state: widget.state,
-              rootContext: context,
             ),
           ],
         ),

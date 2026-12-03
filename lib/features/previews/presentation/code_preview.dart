@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
@@ -85,10 +84,15 @@ class _CodePreviewState extends State<CodePreview> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(widget.filePath.split('/').last),
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      appBar: buildPreviewAppBar(
+        context: context,
+        path: widget.filePath,
+        state: widget.state,
+        rootContext: widget.rootContext,
       ),
 
       body:
@@ -98,7 +102,9 @@ class _CodePreviewState extends State<CodePreview> {
               ? Center(
                 child: Text(
                   AppLocalizations.of(context)!.fileLoadError,
-                  style: Theme.of(context).textTheme.labelSmall,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               )
               : SingleChildScrollView(
@@ -109,16 +115,11 @@ class _CodePreviewState extends State<CodePreview> {
                       controller: _controller!,
                       enabled: false,
                       readOnly: true,
-                      background: AppColors.surface,
+                      background: colorScheme.surfaceContainerLowest,
                     ),
                   ],
                 ),
               ),
-      bottomNavigationBar: PreviewActionBar(
-        path: widget.filePath,
-        state: widget.state,
-        rootContext: widget.rootContext,
-      ),
     );
   }
 }

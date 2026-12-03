@@ -1,6 +1,4 @@
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/widgets/bottom_bar/bottom_bar.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/commons.dart';
 import 'package:mechanix_files/features/recents/blocs/recent_file_event.dart';
 import 'package:mechanix_files/features/recents/blocs/recent_file_state.dart';
@@ -9,6 +7,7 @@ import 'package:mechanix_files/features/recents/presentation/list_view.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:widgets/widgets.dart';
 
 class RecentFilesExplorerPage extends StatefulWidget {
   const RecentFilesExplorerPage({super.key});
@@ -36,10 +35,26 @@ class RecentFilesExplorerPageState extends State<RecentFilesExplorerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      appBar: MechanixAppBar.small(
         automaticallyImplyLeading: false,
-        title: Text(AppLocalizations.of(context)!.recent),
+        backgroundColor: Colors.transparent,
+        leading: MechanixIconButton.standard(
+          key: const ValueKey('recent_back_button'),
+          type: IconButtonType.rounded,
+          icon: const ImageIcon(AssetImage(FileIcons.back)),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          AppLocalizations.of(context)!.recent,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: colorScheme.onSurface,
+          ),
+        ),
       ),
 
       body: BlocBuilder<RecentFilesBloc, RecentFileState>(
@@ -54,6 +69,9 @@ class RecentFilesExplorerPageState extends State<RecentFilesExplorerPage> {
             return Center(
               child: Text(
                 AppLocalizations.of(context)!.emptyRecentFolderMessage,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
             );
           }
@@ -66,14 +84,6 @@ class RecentFilesExplorerPageState extends State<RecentFilesExplorerPage> {
             },
           );
         },
-      ),
-
-      bottomNavigationBar: BottomBar(
-        key: const ValueKey('bottom_bar'),
-        leading: CustomIconButton.asset(
-          assetPath: FileIcons.back,
-          onPressed: () => Navigator.pop(context),
-        ),
       ),
     );
   }

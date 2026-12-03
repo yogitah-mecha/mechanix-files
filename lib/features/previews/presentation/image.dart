@@ -1,5 +1,4 @@
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:flutter/material.dart';
@@ -16,12 +15,14 @@ class ImagePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
       /// APP BAR
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: Colors.black,
-        elevation: 0,
-        title: Text(imagePath.split('/').last),
+      appBar: buildPreviewAppBar(
+        context: context,
+        path: imagePath,
+        state: state,
+        rootContext: context,
       ),
 
       /// IMAGE VIEWER
@@ -29,13 +30,6 @@ class ImagePreview extends StatelessWidget {
           isSvg
               ? _SvgViewer(imagePath: imagePath)
               : _RasterViewer(imagePath: imagePath),
-
-      /// BOTTOM BAR
-      bottomNavigationBar: PreviewActionBar(
-        path: imagePath,
-        state: state,
-        rootContext: context,
-      ),
     );
   }
 }
@@ -52,7 +46,9 @@ class _RasterViewer extends StatelessWidget {
       return Center(
         child: Text(
           'Image file is empty',
-          style: Theme.of(context).textTheme.labelSmall,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
@@ -60,7 +56,9 @@ class _RasterViewer extends StatelessWidget {
     return Center(
       child: PhotoView(
         imageProvider: MemoryImage(bytes),
-        backgroundDecoration: const BoxDecoration(color: AppColors.surface),
+        backgroundDecoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        ),
         minScale: PhotoViewComputedScale.contained,
         maxScale: PhotoViewComputedScale.covered * 2,
       ),
@@ -80,14 +78,18 @@ class _SvgViewer extends StatelessWidget {
       return Center(
         child: Text(
           'Image file is empty',
-          style: Theme.of(context).textTheme.labelSmall,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
     final bytes = file.readAsBytesSync();
     return Center(
       child: PhotoView.customChild(
-        backgroundDecoration: const BoxDecoration(color: AppColors.surface),
+        backgroundDecoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        ),
         minScale: PhotoViewComputedScale.contained,
         maxScale: PhotoViewComputedScale.covered * 2,
         child: SvgPicture.memory(

@@ -1,11 +1,10 @@
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:widgets/widgets.dart';
 
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 
@@ -40,94 +39,73 @@ class _PdfPreviewState extends State<PdfPreview> {
     final TextEditingController controllerText = TextEditingController();
     final FocusNode focusNode = FocusNode();
 
-    return showModalBottomSheet<String>(
+    return MechanixBottomSheet.showModal<String>(
       context: context,
-      isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.transparent,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setState) {
-            final text = controllerText.text.trim();
-            final isEmpty = text.isEmpty;
+            final l10n = AppLocalizations.of(ctx)!;
+            final theme = Theme.of(ctx);
+            final colorScheme = theme.colorScheme;
+            final isEmpty = controllerText.text.trim().isEmpty;
 
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              ),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.backgroundVariantDark,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                ),
-                padding: const EdgeInsets.only(left: 16, right: 16),
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Divider(
-                      height: 1,
-                      color: AppColors.backgroundVariant,
-                    ),
-
-                    const SizedBox(height: 12),
-
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          AppLocalizations.of(context)!.enterPdfPassword,
-                          style: Theme.of(context).textTheme.labelLarge,
+                        Expanded(
+                          child: Text(
+                            l10n.enterPdfPassword,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
                         ),
-                        CustomIconButton.icon(
-                          iconData: Icons.close,
-                          onPressed: () {
-                            Navigator.pop(ctx, null);
-                          },
+                        MechanixIconButton.standard(
+                          type: IconButtonType.rounded,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(ctx, null),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 12),
-
-                    const Divider(
-                      height: 1,
-                      color: AppColors.backgroundVariant,
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: controllerText,
-                      focusNode: focusNode,
-                      autofocus: true,
-                      obscureText: true,
-                      onChanged:
-                          (_) => setState(() {
-                            showError = true;
-                          }),
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context)!.enterPassword,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+                      child: MechanixTextField.outlined(
+                        key: const ValueKey('pdf_password_field'),
+                        controller: controllerText,
+                        focusNode: focusNode,
+                        autofocus: true,
+                        obscureText: true,
+                        hintText: l10n.enterPassword,
                         errorText:
-                            showError && isEmpty
-                                ? AppLocalizations.of(context)!.passwordError
-                                : null,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        suffixIcon: CustomIconButton.asset(
-                          assetPath: FileIcons.clear,
-                          onPressed: controllerText.clear,
+                            showError && isEmpty ? l10n.passwordError : null,
+                        textInputAction: TextInputAction.done,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colorScheme.onSurface,
                         ),
+                        suffixIcon: MechanixIconButton.standard(
+                          type: IconButtonType.rounded,
+                          icon: const ImageIcon(AssetImage(FileIcons.clear)),
+                          onPressed: () {
+                            controllerText.clear();
+                            setState(() => showError = true);
+                          },
+                        ),
+                        onChanged: (_) => setState(() => showError = true),
+                        onSubmitted: (_) {
+                          Navigator.pop(ctx, controllerText.text.trim());
+                        },
                       ),
-                      onSubmitted: (_) {
-                        Navigator.pop(ctx, controllerText.text.trim());
-                      },
                     ),
-
-                    const SizedBox(height: 12),
                   ],
                 ),
               ),
@@ -140,10 +118,15 @@ class _PdfPreviewState extends State<PdfPreview> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(widget.filePath.split('/').last),
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      appBar: buildPreviewAppBar(
+        context: context,
+        path: widget.filePath,
+        state: widget.state,
+        rootContext: widget.rootContext,
       ),
       body: PdfViewer.file(
         widget.filePath,
@@ -162,17 +145,11 @@ class _PdfPreviewState extends State<PdfPreview> {
 
         firstAttemptByEmptyPassword: true,
         params: PdfViewerParams(
-          backgroundColor: AppColors.surface,
+          backgroundColor: colorScheme.surfaceContainerLowest,
           errorBannerBuilder: (context, error, stack, document) {
             return const SizedBox.shrink();
           },
         ),
-      ),
-
-      bottomNavigationBar: PreviewActionBar(
-        path: widget.filePath,
-        state: widget.state,
-        rootContext: widget.rootContext,
       ),
     );
   }

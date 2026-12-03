@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 
 class TimeBubble extends StatelessWidget {
   final String text;
@@ -8,13 +7,21 @@ class TimeBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.backgroundVariant.withOpacity(0.6),
+        color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+      child: Text(
+        text,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: colorScheme.onSurface,
+        ),
+      ),
     );
   }
 }

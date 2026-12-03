@@ -3,7 +3,6 @@ import 'package:file/memory.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/multiselect_actions_menu.dart';
 import 'package:mechanix_files/features/files_home/presentation/files_home.dart';
@@ -12,6 +11,7 @@ import 'package:mechanix_files/main.dart' as app;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:widgets/widgets.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -27,26 +27,28 @@ void main() {
     final srcPath2 = '${AppPaths.documentsDir}/$testItemName2';
     final destPath2 = '${AppPaths.downloadsDir}/$testItemName2';
 
-    // Find CustomIconButton by asset
-    Finder findCustomIconButtonByAsset(String assetPath) {
+    // Find a MechanixIconButton by its asset icon
+    Finder findIconButtonByAsset(String assetPath) {
       return find.byWidgetPredicate((widget) {
-        if (widget is! CustomIconButton) return false;
+        if (widget is! MechanixIconButton) return false;
 
         final icon = widget.icon;
 
-        return icon is Image &&
+        return icon is ImageIcon &&
+
             icon.image is AssetImage &&
+
             (icon.image as AssetImage).assetName == assetPath;
       }).last;
     }
 
-    // Find clickable ListTile using EllipsizedText
+    // Find clickable MechanixListTile using EllipsizedText
     Finder itemTileFinder(String name) {
       return find.ancestor(
         of: find.byWidgetPredicate(
           (widget) => widget is EllipsizedText && widget.text == name,
         ),
-        matching: find.byType(ListTile),
+        matching: find.byType(MechanixListTile),
       );
     }
 
@@ -113,7 +115,7 @@ void main() {
         expect(find.byType(FileExplorerPage), findsOneWidget);
 
         // Wait for list
-        await waitUntilVisible(tester, find.byType(ListTile));
+        await waitUntilVisible(tester, find.byType(MechanixListTile));
 
         // Find item tiles
         final item1Tile = itemTileFinder(testItemName1);
@@ -126,7 +128,7 @@ void main() {
         expect(item2Tile, findsOneWidget);
 
         // Enable selection mode
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
@@ -147,7 +149,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
 
         // Open multiselect actions
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
@@ -160,7 +162,7 @@ void main() {
 
         // Navigate back to home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -174,7 +176,7 @@ void main() {
         expect(find.byType(FileExplorerPage), findsOneWidget);
 
         // Confirm Move
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.check));
+        await tester.tap(findIconButtonByAsset(FileIcons.check));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
 
@@ -200,7 +202,7 @@ void main() {
 
         // Back to home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -212,7 +214,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1000));
 
         // Enable selection mode
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pumpAndSettle();
         await tester.tap(find.text(localizations.select));
         await tester.pumpAndSettle();
@@ -226,7 +228,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Open multiselect actions
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pumpAndSettle();
 
         // Tap Copy To
@@ -235,7 +237,7 @@ void main() {
 
         // Navigate back to home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -246,7 +248,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1000));
 
         // Confirm Copy
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.check));
+        await tester.tap(findIconButtonByAsset(FileIcons.check));
         await tester.pumpAndSettle();
         await tester.pump(const Duration(seconds: 1));
 
@@ -266,7 +268,7 @@ void main() {
 
         // Back to home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -278,13 +280,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1000));
 
         // Enable selection mode
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pumpAndSettle();
         await tester.tap(find.text(localizations.select));
         await tester.pumpAndSettle();
 
         // Open multiselect actions
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pumpAndSettle();
 
         // Tap Select All
@@ -300,7 +302,7 @@ void main() {
 
         // Back to home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }
@@ -312,7 +314,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1000));
 
         // Enable selection mode
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pumpAndSettle();
         await tester.tap(find.text(localizations.select));
         await tester.pumpAndSettle();
@@ -324,7 +326,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Open multiselect actions
-        await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
         await tester.pumpAndSettle();
 
         // Move to Trash
@@ -368,7 +370,7 @@ void main() {
 
         // Back to home
         while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findCustomIconButtonByAsset(FileIcons.back);
+          final backButton = findIconButtonByAsset(FileIcons.back);
           await tester.tap(backButton.last);
           await tester.pumpAndSettle();
         }

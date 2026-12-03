@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/folder_actions_menu.dart';
@@ -12,6 +11,7 @@ import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:file/memory.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/main.dart' as app;
+import 'package:widgets/widgets.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -19,12 +19,12 @@ void main() {
   group('Folder Actions Integration Test', () {
     late MemoryFileSystem fs;
 
-    // Helper to find CustomIconButton by asset path
-    Finder findCustomIconButtonByAsset(String assetPath) {
+    // Helper to find a MechanixIconButton by its asset icon
+    Finder findIconButtonByAsset(String assetPath) {
       return find.byWidgetPredicate((widget) {
-        if (widget is! CustomIconButton) return false;
+        if (widget is! MechanixIconButton) return false;
         final icon = widget.icon;
-        return icon is Image &&
+        return icon is ImageIcon &&
             icon.image is AssetImage &&
             (icon.image as AssetImage).assetName == assetPath;
       }).last;
@@ -62,7 +62,7 @@ void main() {
 
       // --- Action 1: Toggle Hidden Files ---
       // Tap more actions menu button
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+      await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
       await tester.pumpAndSettle();
       expect(find.byType(FolderActionsMenu), findsOneWidget);
 
@@ -79,7 +79,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1000));
 
       // Verify toggled state by opening menu again
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+      await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
       await tester.pumpAndSettle();
       expect(find.text(expectedOppositeText), findsOneWidget);
 
@@ -89,14 +89,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       // --- Action 2: Select ---
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+      await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
       await tester.pumpAndSettle();
       await tester.tap(find.text(localizations.select));
       await tester.pumpAndSettle(); // Selection mode active
 
       // Check for the presence of the selection bottom bar
       expect(
-        find.byKey(const ValueKey('selection_bottom_bar')),
+        find.byKey(const ValueKey('selection_actions')),
         findsOneWidget,
       );
 
@@ -104,10 +104,10 @@ void main() {
       await tester.tap(find.byIcon(Icons.close).last);
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byKey(const ValueKey('normal_bottom_bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('normal_actions')), findsOneWidget);
 
       // --- Action 3: New Folder ---
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+      await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
       await tester.pumpAndSettle();
       await tester.tap(find.text(localizations.newFolder));
       await tester.pumpAndSettle();
@@ -125,7 +125,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1000));
 
       // --- Action 4: Info ---
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.moreVert));
+      await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
       await tester.pumpAndSettle();
       await tester.tap(find.text(localizations.fileInfo));
       await tester.pumpAndSettle();
@@ -142,7 +142,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       // Navigate back to Locations home screen
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
     });

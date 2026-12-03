@@ -2,7 +2,6 @@ import 'package:file/file.dart';
 import 'dart:ui';
 
 import 'package:ellipsized_text/ellipsized_text.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
@@ -11,6 +10,7 @@ import 'package:mechanix_files/features/files_explorer/presentation/single_selec
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:widgets/widgets.dart';
 
 class TrashListSection extends StatelessWidget {
   final FileManagerController controller;
@@ -26,6 +26,8 @@ class TrashListSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.findAncestorStateOfType<FileExplorerPageState>();
     final isSearching = state?.isSearching ?? false;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return ValueListenableBuilder<List<FileSystemEntity>>(
       valueListenable: controller.paginatedEntities,
@@ -37,8 +39,8 @@ class TrashListSection extends StatelessWidget {
               isSearching
                   ? AppLocalizations.of(context)!.emptySearchResultsMessage
                   : AppLocalizations.of(context)!.emptyFolderMessage,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.onSurfaceVariant,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
           );
@@ -87,56 +89,35 @@ class TrashListSection extends StatelessWidget {
                       state: state!,
                     );
                   },
-                  child: ListTile(
-                    minTileHeight: 64,
+                  child: MechanixListTile(
+                    minHeight: 64,
+                    gap: 16,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 4,
                     ),
-
-                    leading: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Image.asset(
-                            entity.iconPath,
-                            fit: BoxFit.contain,
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
+                    leadingIconColor: colorScheme.onSurfaceVariant,
+                    leadingWidgets: [
+                      ImageIcon(AssetImage(entity.iconPath), size: 24),
+                    ],
 
                     /// Title + Date
-                    title: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        EllipsizedText(
-                          title,
-                          type: EllipsisType.middle,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-
-                        const SizedBox(height: 2),
-
-                        Text(
-                          formatModifiedTime(context, modified),
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ],
+                    label: EllipsizedText(
+                      title,
+                      type: EllipsisType.middle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
                     ),
-
-                    trailing:
-                        FileManager.isDirectory(entity)
-                            ? const Icon(
-                              Icons.chevron_right,
-                              color: AppColors.onSurfaceVariant,
-                              size: 24,
-                            )
-                            : null,
+                    supportingText: formatModifiedTime(context, modified),
+                    trailingWidgets: [
+                      if (FileManager.isDirectory(entity))
+                        Icon(
+                          Icons.chevron_right,
+                          color: colorScheme.onSurfaceVariant,
+                          size: 24,
+                        ),
+                    ],
 
                     onTap: () async {
                       if (FileManager.isDirectory(entity)) {

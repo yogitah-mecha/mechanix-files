@@ -1,6 +1,4 @@
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/widgets/bottom_bar/bottom_bar.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
@@ -8,6 +6,7 @@ import 'package:mechanix_files/features/files_explorer/presentation/folder_actio
 import 'package:mechanix_files/features/files_explorer/presentation/multiselect_actions_menu.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/paste_menu.dart';
 import 'package:flutter/material.dart';
+import 'package:widgets/widgets.dart';
 
 class BottomPanel extends StatelessWidget {
   final ExplorerBottomPanel activePanel;
@@ -69,170 +68,134 @@ class BottomPanel extends StatelessWidget {
   }
 }
 
-class ExplorerBottomBar extends StatelessWidget {
-  final ExplorerMode mode;
-  final BuildContext rootContext;
+/// The explorer app bar's leading button: close in selection mode,
+/// otherwise back (up a folder, or home from a location's top folder).
+class ExplorerAppBarLeading extends StatelessWidget {
+  final FileExplorerPageState state;
 
-  const ExplorerBottomBar({
-    super.key,
-    required this.mode,
-    required this.rootContext,
-  });
+  const ExplorerAppBarLeading({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
-    switch (mode) {
-      case ExplorerMode.browsing:
-        return NormalBottomBar(rootContext: rootContext);
-
-      case ExplorerMode.selecting:
-        return SelectionBottomBar(rootContext: rootContext);
-
-      case ExplorerMode.moving:
-        return PasteDestinationBottomBar(
-          isCopyMode: false,
-          rootContext: rootContext,
-        );
-
-      case ExplorerMode.copying:
-        return PasteDestinationBottomBar(
-          isCopyMode: true,
-          rootContext: rootContext,
-        );
-    }
-  }
-}
-
-class SelectionBottomBar extends StatelessWidget {
-  final BuildContext rootContext;
-  const SelectionBottomBar({super.key, required this.rootContext});
-
-  @override
-  Widget build(BuildContext context) {
-    final state = rootContext.findAncestorStateOfType<FileExplorerPageState>();
-
-    if (state == null) {
-      return const SizedBox.shrink();
-    }
-
-    return ValueListenableBuilder<Set<String>>(
-      valueListenable: state.selectedPathsNotifier,
-      builder: (context, selectedPaths, _) {
-        final hasSelection = selectedPaths.isNotEmpty;
-
-        return BottomBar(
-          key: const ValueKey('selection_bottom_bar'),
-
-          leading: CustomIconButton.icon(
-            iconData: Icons.close,
+    return ValueListenableBuilder<bool>(
+      valueListenable: state.selectionModeNotifier,
+      builder: (context, selecting, _) {
+        if (selecting) {
+          return MechanixIconButton.standard(
+            key: const ValueKey('explorer_close_selection_button'),
+            type: IconButtonType.rounded,
+            icon: const Icon(Icons.close),
             onPressed: state.clearSelection,
-          ),
+          );
+        }
 
-          center: [
-            CustomIconButton.asset(
-              assetPath: FileIcons.checkCircle,
-              onPressed: state.handleSelectAll,
-            ),
-
-            CustomIconButton.asset(
-              assetPath: FileIcons.copy,
-              enabled: hasSelection,
-              onPressed: state.handleCopy,
-            ),
-
-            CustomIconButton.asset(
-              assetPath: FileIcons.move,
-              enabled: hasSelection,
-              onPressed: state.handleMove,
-            ),
-          ],
-          trailing: [
-            CustomIconButton.asset(
-              assetPath: FileIcons.moreVert,
-              onPressed: state.openMenu,
-            ),
-          ],
+        return MechanixIconButton.standard(
+          key: const ValueKey('explorer_back_button'),
+          type: IconButtonType.rounded,
+          icon: const ImageIcon(AssetImage(FileIcons.back)),
+          onPressed: () {
+            if (state.isHomePageDir) {
+              state.homeNavigation();
+            } else {
+              state.handleBack();
+            }
+          },
         );
       },
     );
   }
 }
 
-class NormalBottomBar extends StatelessWidget {
-  final BuildContext rootContext;
-  const NormalBottomBar({super.key, required this.rootContext});
+/// The explorer app bar's actions for the current mode: browsing (search,
+/// menu), selecting (select all, copy, move, menu) or picking a paste
+/// destination (paste here, menu).
+class ExplorerAppBarActions extends StatelessWidget {
+  final FileExplorerPageState state;
+  final bool isDestinationMode;
 
-  @override
-  Widget build(BuildContext context) {
-    final state = rootContext.findAncestorStateOfType<FileExplorerPageState>();
-
-    return BottomBar(
-      key: const ValueKey('normal_bottom_bar'),
-      leading: CustomIconButton.asset(
-        assetPath: FileIcons.back,
-        onPressed: () {
-          if (state?.isHomePageDir == true) {
-            state?.homeNavigation();
-          } else {
-            state?.handleBack();
-          }
-        },
-      ),
-
-      trailing: [
-        CustomIconButton.asset(
-          assetPath: FileIcons.search,
-          onPressed: state?.onSearchPressed,
-        ),
-        CustomIconButton.asset(
-          assetPath: FileIcons.moreVert,
-          onPressed: state?.openMenu,
-        ),
-      ],
-    );
-  }
-}
-
-class PasteDestinationBottomBar extends StatelessWidget {
-  final BuildContext rootContext;
-  final bool isCopyMode;
-
-  const PasteDestinationBottomBar({
+  const ExplorerAppBarActions({
     super.key,
-    required this.isCopyMode,
-    required this.rootContext,
+    required this.state,
+    required this.isDestinationMode,
   });
 
   @override
   Widget build(BuildContext context) {
-    final state = rootContext.findAncestorStateOfType<FileExplorerPageState>();
+    final menuButton = MechanixIconButton.standard(
+      key: const ValueKey('explorer_menu_button'),
+      type: IconButtonType.rounded,
+      icon: const ImageIcon(AssetImage(FileIcons.moreVert)),
+      onPressed: state.openMenu,
+    );
 
-    return BottomBar(
-      leading: CustomIconButton.asset(
-        assetPath: FileIcons.back,
-        onPressed: () {
-          if (state?.isHomePageDir == true) {
-            state?.homeNavigation();
-          } else {
-            state?.handleBack();
-          }
-        },
-      ),
+    if (isDestinationMode) {
+      return Row(
+        key: const ValueKey('paste_destination_actions'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MechanixIconButton.standard(
+            key: const ValueKey('explorer_paste_button'),
+            type: IconButtonType.rounded,
+            icon: const ImageIcon(AssetImage(FileIcons.check)),
+            onPressed: () {
+              state.handlePaste();
+              state.modeNotifier.value = ExplorerMode.browsing;
+            },
+          ),
+          menuButton,
+        ],
+      );
+    }
 
-      trailing: [
-        CustomIconButton.asset(
-          assetPath: FileIcons.check,
-          onPressed: () {
-            state?.handlePaste();
-            state?.modeNotifier.value = ExplorerMode.browsing;
+    return ValueListenableBuilder<bool>(
+      valueListenable: state.selectionModeNotifier,
+      builder: (context, selecting, _) {
+        if (!selecting) {
+          return Row(
+            key: const ValueKey('normal_actions'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MechanixIconButton.standard(
+                key: const ValueKey('explorer_search_button'),
+                type: IconButtonType.rounded,
+                icon: const ImageIcon(AssetImage(FileIcons.search)),
+                onPressed: state.onSearchPressed,
+              ),
+              menuButton,
+            ],
+          );
+        }
+
+        return ValueListenableBuilder<Set<String>>(
+          valueListenable: state.selectedPathsNotifier,
+          builder: (context, selectedPaths, _) {
+            final hasSelection = selectedPaths.isNotEmpty;
+
+            return Row(
+              key: const ValueKey('selection_actions'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MechanixIconButton.standard(
+                  type: IconButtonType.rounded,
+                  icon: const ImageIcon(AssetImage(FileIcons.checkCircle)),
+                  onPressed: state.handleSelectAll,
+                ),
+                MechanixIconButton.standard(
+                  type: IconButtonType.rounded,
+                  icon: const ImageIcon(AssetImage(FileIcons.copy)),
+                  onPressed: hasSelection ? state.handleCopy : null,
+                ),
+                MechanixIconButton.standard(
+                  type: IconButtonType.rounded,
+                  icon: const ImageIcon(AssetImage(FileIcons.move)),
+                  onPressed: hasSelection ? state.handleMove : null,
+                ),
+                menuButton,
+              ],
+            );
           },
-        ),
-
-        CustomIconButton.asset(
-          assetPath: FileIcons.moreVert,
-          onPressed: state?.openMenu,
-        ),
-      ],
+        );
+      },
     );
   }
 }

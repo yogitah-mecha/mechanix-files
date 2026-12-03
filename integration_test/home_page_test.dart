@@ -5,24 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/recents/presentation/recent_files.dart';
 import 'package:mechanix_files/features/trash/presentation/trash.dart';
 import 'package:mechanix_files/features/files_home/presentation/files_home.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:file/memory.dart';
+import 'package:widgets/widgets.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Files App Navigation Integration Test', () {
-    // Helper to find CustomIconButton by asset path
-    Finder findCustomIconButtonByAsset(String assetPath) {
+    // Helper to find a MechanixIconButton by its asset icon
+    Finder findIconButtonByAsset(String assetPath) {
       return find.byWidgetPredicate((widget) {
-        if (widget is! CustomIconButton) return false;
+        if (widget is! MechanixIconButton) return false;
         final icon = widget.icon;
-        return icon is Image &&
+        return icon is ImageIcon &&
             icon.image is AssetImage &&
             (icon.image as AssetImage).assetName == assetPath;
       }).last;
@@ -64,7 +64,7 @@ void main() {
       await tester.tap(find.text(localizations.homeDirectory));
       await tester.pumpAndSettle();
       expect(find.byType(FileExplorerPage), findsOneWidget);
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
@@ -72,7 +72,7 @@ void main() {
       await tester.tap(find.text(localizations.recent));
       await tester.pumpAndSettle();
       expect(find.byType(RecentFilesExplorerPage), findsOneWidget);
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
@@ -80,7 +80,7 @@ void main() {
       await tester.tap(find.text(localizations.downloads));
       await tester.pumpAndSettle();
       expect(find.byType(FileExplorerPage), findsOneWidget);
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
@@ -88,7 +88,7 @@ void main() {
       await tester.tap(find.text(localizations.documents));
       await tester.pumpAndSettle();
       expect(find.byType(FileExplorerPage), findsOneWidget);
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
@@ -96,7 +96,7 @@ void main() {
       await tester.tap(find.text(localizations.trash));
       await tester.pumpAndSettle();
       expect(find.byType(TrashPage), findsOneWidget);
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
@@ -104,7 +104,7 @@ void main() {
       await tester.tap(find.text(localizations.root));
       await tester.pumpAndSettle();
       expect(find.byType(FileExplorerPage), findsOneWidget);
-      await tester.tap(findCustomIconButtonByAsset(FileIcons.back));
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
     });

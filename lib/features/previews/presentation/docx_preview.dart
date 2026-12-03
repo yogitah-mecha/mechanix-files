@@ -1,5 +1,5 @@
 import 'package:docx_viewer/docx_viewer.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:flutter/material.dart';
@@ -25,16 +25,16 @@ class _DocxPreviewState extends State<DocxPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final fileName = widget.filePath.split('/').last;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(
-          fileName,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelLarge,
-        ),
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      appBar: buildPreviewAppBar(
+        context: context,
+        path: widget.filePath,
+        state: widget.state,
+        rootContext: widget.rootContext,
       ),
 
       body: Column(
@@ -43,19 +43,19 @@ class _DocxPreviewState extends State<DocxPreview> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
-              color: Colors.red.withValues(alpha: 0.1),
+              color: colorScheme.errorContainer.withValues(alpha: 0.3),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, color: Colors.red),
+                  Icon(Icons.error_outline, color: colorScheme.error),
 
                   const SizedBox(width: 8),
 
                   Expanded(
                     child: Text(
                       errorMessage!,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: Colors.red),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.error,
+                      ),
                     ),
                   ),
                 ],
@@ -64,7 +64,7 @@ class _DocxPreviewState extends State<DocxPreview> {
 
           Expanded(
             child: Container(
-              color: AppColors.surface,
+              color: colorScheme.surfaceContainerLowest,
 
               child: DocxView(
                 filePath: widget.filePath,
@@ -73,20 +73,12 @@ class _DocxPreviewState extends State<DocxPreview> {
                   setState(() {
                     errorMessage = error.toString();
                   });
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(error.toString())));
+                  showAppSnackbar(context, error.toString());
                 },
               ),
             ),
           ),
         ],
-      ),
-
-      bottomNavigationBar: PreviewActionBar(
-        path: widget.filePath,
-        state: widget.state,
-        rootContext: widget.rootContext,
       ),
     );
   }

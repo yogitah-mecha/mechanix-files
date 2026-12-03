@@ -1,13 +1,12 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:mechanix_files/features/previews/presentation/time_bubble.dart';
 import 'package:flutter/material.dart';
+import 'package:widgets/widgets.dart';
 
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 
 class AudioPreview extends StatefulWidget {
@@ -89,11 +88,15 @@ class _AudioPreviewState extends State<AudioPreview> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        automaticallyImplyLeading: false,
-        title: Text(widget.filePath.split('/').last),
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      appBar: buildPreviewAppBar(
+        context: context,
+        path: widget.filePath,
+        state: widget.state,
+        rootContext: context,
       ),
 
       body: GestureDetector(
@@ -106,14 +109,16 @@ class _AudioPreviewState extends State<AudioPreview> {
             Center(
               child: Image.asset(
                 FileIcons.musicNote,
-                color: AppColors.onSurfaceVariantDark,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
 
             AnimatedOpacity(
               opacity: _showControls ? 1 : 0,
               duration: const Duration(milliseconds: 200),
-              child: Container(color: Colors.black38),
+              child: Container(
+                color: colorScheme.scrim.withValues(alpha: 0.38),
+              ),
             ),
 
             AnimatedOpacity(
@@ -129,13 +134,13 @@ class _AudioPreviewState extends State<AudioPreview> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.black45,
+                    color: colorScheme.scrim.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(40),
                   ),
                   padding: const EdgeInsets.all(12),
                   child: Icon(
                     _isPlaying ? Icons.pause : Icons.play_arrow,
-                    color: Colors.white,
+                    color: colorScheme.onSurface,
                     size: 48,
                   ),
                 ),
@@ -147,9 +152,9 @@ class _AudioPreviewState extends State<AudioPreview> {
 
       /// BOTTOM BAR
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.backgroundVariant,
-          borderRadius: BorderRadius.only(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(8),
             topRight: Radius.circular(8),
           ),
@@ -165,9 +170,11 @@ class _AudioPreviewState extends State<AudioPreview> {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
                     children: [
-                      CustomIconButton.icon(
-                        iconData: _isPlaying ? Icons.pause : Icons.play_arrow,
-                        iconSize: 28,
+                      MechanixIconButton.standard(
+                        type: IconButtonType.rounded,
+                        icon: Icon(
+                          _isPlaying ? Icons.pause : Icons.play_arrow,
+                        ),
                         onPressed: () {
                           setState(() {
                             _isPlaying
@@ -197,12 +204,11 @@ class _AudioPreviewState extends State<AudioPreview> {
                               sliderMax,
                             );
 
-                            return Slider(
+                            return MechanixSlider(
                               min: 0.0,
                               max: sliderMax,
                               value: sliderValue,
-                              activeColor: AppColors.onBackground,
-                              inactiveColor: AppColors.onSurfaceVariantDark,
+                              showValueLabel: false,
                               onChanged: (v) {
                                 _player.seek(Duration(milliseconds: v.toInt()));
                               },
@@ -212,9 +218,11 @@ class _AudioPreviewState extends State<AudioPreview> {
                       ),
                       const SizedBox(width: 14),
 
-                      CustomIconButton.icon(
-                        iconData: _isMuted ? Icons.volume_off : Icons.volume_up,
-                        iconSize: 28,
+                      MechanixIconButton.standard(
+                        type: IconButtonType.rounded,
+                        icon: Icon(
+                          _isMuted ? Icons.volume_off : Icons.volume_up,
+                        ),
                         onPressed: () async {
                           setState(() {
                             _isMuted = !_isMuted;
@@ -248,13 +256,6 @@ class _AudioPreviewState extends State<AudioPreview> {
                   ),
                 ),
               ],
-            ),
-
-            /// ACTION BAR
-            PreviewActionBar(
-              path: widget.filePath,
-              state: widget.state,
-              rootContext: context,
             ),
           ],
         ),

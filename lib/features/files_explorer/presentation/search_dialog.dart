@@ -1,9 +1,8 @@
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:widgets/widgets.dart';
 
 class SearchOverlayController {
   OverlayEntry? _searchOverlayEntry;
@@ -32,25 +31,26 @@ class SearchOverlayController {
 
     _searchOverlayEntry = OverlayEntry(
       builder: (context) {
+        final colorScheme = Theme.of(context).colorScheme;
+
         return Positioned(
           left: 0,
           right: 0,
           bottom: 0,
           child: Material(
-            color: Colors.transparent,
-            child: Container(
-              color: AppColors.backgroundVariant,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  /// Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      CustomIconButton.asset(
-                        assetPath: FileIcons.arrowDown,
-                        iconSize: 20,
+            color: colorScheme.surfaceContainerLow,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /// Header
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: MechanixIconButton.standard(
+                        icon: const ImageIcon(AssetImage(FileIcons.arrowDown)),
                         onPressed: () {
                           controllerText.clear();
                           searchQuery.value = '';
@@ -58,52 +58,36 @@ class SearchOverlayController {
                           state?.clearSearch();
                         },
                       ),
-                    ],
-                  ),
-
-                  const Divider(height: 1, color: AppColors.background),
-
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: controllerText,
-                    focusNode: _focusNode,
-                    autofocus: false,
-                    onChanged: (query) {
-                      searchQuery.value = query;
-                      onSearch(query);
-                    },
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: AppLocalizations.of(context)!.searchHint,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-
-                      prefixIcon: Padding(
-                        padding: const EdgeInsets.only(
-                          right: 8,
-                          left: 8,
-                          bottom: 8,
-                        ),
-                        child: Image.asset(
-                          FileIcons.search,
-                          width: 24,
-                          height: 24,
-                        ),
-                      ),
-
-                      suffixIcon: CustomIconButton.asset(
-                        assetPath: FileIcons.clear,
-                        onPressed: () {
-                          controllerText.clear();
-                          searchQuery.value = '';
-                          onSearch('');
-                        },
-                      ),
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 8),
+
+                    MechanixSearchBar(
+                      controller: controllerText,
+                      focusNode: _focusNode,
+                      hintText: AppLocalizations.of(context)!.searchHint,
+                      leading: const ImageIcon(
+                        AssetImage(FileIcons.search),
+                        size: 24,
+                      ),
+                      trailing: [
+                        MechanixIconButton.standard(
+                          icon: const ImageIcon(AssetImage(FileIcons.clear)),
+                          onPressed: () {
+                            controllerText.clear();
+                            searchQuery.value = '';
+                            onSearch('');
+                          },
+                        ),
+                      ],
+                      textInputAction: TextInputAction.search,
+                      onChanged: (query) {
+                        searchQuery.value = query;
+                        onSearch(query);
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

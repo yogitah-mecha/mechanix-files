@@ -1,8 +1,5 @@
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/core/widgets/section_list/section_item.dart';
-import 'package:mechanix_files/core/widgets/section_list/section_list.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
@@ -15,6 +12,7 @@ import 'package:mechanix_files/features/trash/presentation/trash.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:widgets/widgets.dart';
 
 class FileHomePage extends StatefulWidget {
   final String title;
@@ -95,104 +93,75 @@ class FileHomePageState extends State<FileHomePage> {
                     )!.moveItems(selectionState.movePaths.length))
                 : AppLocalizations.of(context)!.filesHomeTitle;
 
+        final l10n = AppLocalizations.of(context)!;
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
+
         return Scaffold(
-          appBar: AppBar(
-            scrolledUnderElevation: 0,
-            elevation: 0,
-            backgroundColor: Colors.transparent,
+          backgroundColor: colorScheme.surfaceContainerLowest,
+          appBar: MechanixAppBar.small(
             automaticallyImplyLeading: false,
+            backgroundColor: Colors.transparent,
             title: Text(
               title,
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colorScheme.onSurface,
+              ),
             ),
+            actions: [
+              if (isPickingDestination)
+                HomePasteDestinationActions(
+                  onMenu: () {
+                    MechanixBottomSheet.showModal<void>(
+                      context: context,
+                      builder:
+                          (sheetContext) => PasteActionsMenu(
+                            controller: FileManagerController(),
+                            closePasteActionsSheet:
+                                () => Navigator.pop(sheetContext),
+                            isHomePage: true,
+                          ),
+                    );
+                  },
+                ),
+            ],
           ),
 
           body: SingleChildScrollView(
-            child: Container(
-              margin: const EdgeInsets.all(12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Divider(height: 1, color: AppColors.backgroundVariant),
+                  const MechanixDivider(space: 1),
 
-                  SectionList(
-                    items: [
-                      SectionItem(
-                        title: AppLocalizations.of(context)!.homeDirectory,
-                        titleStyle: Theme.of(context).textTheme.bodyLarge,
-                        leading: Image.asset(
-                          height: 24,
-                          width: 24,
-                          FileIcons.home,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                        onTap:
-                            () => onTap(
-                              context,
-                              homeDir,
-                              AppLocalizations.of(context)!.homeDirectory,
-                            ),
+                  MechanixList(
+                    children: [
+                      _LocationTile(
+                        icon: FileIcons.home,
+                        label: l10n.homeDirectory,
+                        onTap: () => onTap(context, homeDir, l10n.homeDirectory),
                       ),
-
-                      SectionItem(
-                        title: AppLocalizations.of(context)!.recent,
-                        titleStyle: Theme.of(context).textTheme.bodyLarge,
-                        leading: Image.asset(
-                          height: 24,
-                          width: 24,
-                          FileIcons.recent,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                        onTap:
-                            () => onTap(
-                              context,
-                              recentDir,
-                              AppLocalizations.of(context)!.recent,
-                            ),
+                      _LocationTile(
+                        icon: FileIcons.recent,
+                        label: l10n.recent,
+                        onTap: () => onTap(context, recentDir, l10n.recent),
                       ),
-
-                      SectionItem(
-                        title: AppLocalizations.of(context)!.downloads,
-                        titleStyle: Theme.of(context).textTheme.bodyLarge,
-                        leading: Image.asset(
-                          height: 24,
-                          width: 24,
-                          FileIcons.downloads,
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                      _LocationTile(
+                        icon: FileIcons.downloads,
+                        label: l10n.downloads,
                         onTap:
-                            () => onTap(
-                              context,
-                              downloadsDir,
-                              AppLocalizations.of(context)!.downloads,
-                            ),
+                            () => onTap(context, downloadsDir, l10n.downloads),
                       ),
-
-                      SectionItem(
-                        title: AppLocalizations.of(context)!.documents,
-                        titleStyle: Theme.of(context).textTheme.bodyLarge,
-                        leading: Image.asset(
-                          height: 24,
-                          width: 24,
-                          FileIcons.homeDocuments,
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                      _LocationTile(
+                        icon: FileIcons.homeDocuments,
+                        label: l10n.documents,
                         onTap:
-                            () => onTap(
-                              context,
-                              documentsDir,
-                              AppLocalizations.of(context)!.documents,
-                            ),
+                            () => onTap(context, documentsDir, l10n.documents),
                       ),
-
-                      SectionItem(
-                        title: AppLocalizations.of(context)!.trash,
-                        titleStyle: Theme.of(context).textTheme.bodyLarge,
-                        leading: Image.asset(
-                          height: 24,
-                          width: 24,
-                          FileIcons.delete,
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                      _LocationTile(
+                        icon: FileIcons.delete,
+                        label: l10n.trash,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -205,26 +174,24 @@ class FileHomePageState extends State<FileHomePage> {
                     ],
                   ),
 
-                  const Divider(height: 1, color: AppColors.backgroundVariant),
+                  const MechanixDivider(space: 1),
 
-                  SectionList(
-                    title: AppLocalizations.of(context)!.hardDriveTitle,
-                    items: [
-                      SectionItem(
-                        title: AppLocalizations.of(context)!.root,
-                        titleStyle: Theme.of(context).textTheme.bodyLarge,
-                        leading: Image.asset(
-                          height: 24,
-                          width: 24,
-                          FileIcons.hardDrive,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                        onTap:
-                            () => onTap(
-                              context,
-                              "/",
-                              AppLocalizations.of(context)!.root,
-                            ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Text(
+                      l10n.hardDriveTitle,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+
+                  MechanixList(
+                    children: [
+                      _LocationTile(
+                        icon: FileIcons.hardDrive,
+                        label: l10n.root,
+                        onTap: () => onTap(context, "/", l10n.root),
                       ),
                     ],
                   ),
@@ -232,25 +199,6 @@ class FileHomePageState extends State<FileHomePage> {
               ),
             ),
           ),
-
-          bottomNavigationBar:
-              isPickingDestination
-                  ? PasteDestinationBottomBar(
-                    onBack: () => Navigator.pop(context),
-                    onMenu: () {
-                      showModalBottomSheet(
-                        context: context,
-                        builder:
-                            (_) => PasteActionsMenu(
-                              controller: FileManagerController(),
-                              closePasteActionsSheet:
-                                  () => Navigator.pop(context),
-                              isHomePage: true,
-                            ),
-                      );
-                    },
-                  )
-                  : const NormalBottomBar(),
         );
       },
     );
@@ -279,4 +227,40 @@ List<FileItem> pathToSegments(String fullPath) {
   return segments.map((name) {
     return FileItem(name: name, type: 'dir', children: null);
   }).toList();
+}
+
+/// A row of the Locations page: an icon, the name and a chevron.
+class _LocationTile extends StatelessWidget {
+  final String icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _LocationTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return MechanixListTile(
+      minHeight: 56,
+      gap: 16,
+      leadingIconColor: colorScheme.onSurfaceVariant,
+      leadingWidgets: [ImageIcon(AssetImage(icon), size: 24)],
+      label: Text(
+        label,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: colorScheme.onSurface,
+        ),
+      ),
+      trailingWidgets: [
+        Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
+      ],
+      onTap: onTap,
+    );
+  }
 }

@@ -2,12 +2,10 @@ import 'dart:async';
 import 'package:ellipsized_text/ellipsized_text.dart';
 import 'package:file/file.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
-import 'package:mechanix_files/core/widgets/toast/custom_app_toast.dart';
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
@@ -27,6 +25,7 @@ import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
+import 'package:widgets/widgets.dart';
 
 enum ExplorerBottomPanel { none, menu, info, selectMenu, pasteMenu }
 
@@ -259,12 +258,9 @@ class FileExplorerPageState extends State<FileExplorerPage> {
               (previous, current) =>
                   previous.error != current.error && current.error != null,
           listener: (context, state) {
-            CustomAppToast.show(
-              context: context,
-              message: AppLocalizations.of(
-                context,
-              )!.errorMessage(state.error ?? ''),
-              type: ToastType.error,
+            showAppSnackbar(
+              context,
+              AppLocalizations.of(context)!.errorMessage(state.error ?? ''),
             );
           },
         ),
@@ -302,18 +298,14 @@ class FileExplorerPageState extends State<FileExplorerPage> {
               final folderName = p.basename(state.conflictDestinationPath);
 
               if (totalMovedCount != null && totalMovedCount! > 0) {
-                CustomAppToast.show(
-                  context: context,
-                  type: ToastType.success,
-                  message: AppLocalizations.of(
-                    context,
-                  )!.movedItemsToFolder(totalMovedCount!, folderName),
+                showAppSnackbar(
+                  context,
+                  AppLocalizations.of(context)!.movedItemsToFolder(totalMovedCount!, folderName),
                 );
               } else {
-                CustomAppToast.show(
-                  context: context,
-                  type: ToastType.info,
-                  message: AppLocalizations.of(context)!.noItemsMoved,
+                showAppSnackbar(
+                  context,
+                  AppLocalizations.of(context)!.noItemsMoved,
                 );
               }
 
@@ -339,13 +331,11 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                 state.isCopyMode) {
               totalCopiedCount ??= state.copiedPaths.length;
 
-              showModalBottomSheet<ConflictResolutionStrategy>(
+              MechanixBottomSheet.showModal<ConflictResolutionStrategy>(
                 context: context,
                 useRootNavigator: true,
-                isScrollControlled: true,
                 isDismissible: false,
                 enableDrag: false,
-                backgroundColor: Colors.transparent,
                 builder: (sheetContext) {
                   return ConflictResolutionBottomSheet(
                     conflictingPaths: state.conflictingPaths,
@@ -365,18 +355,14 @@ class FileExplorerPageState extends State<FileExplorerPage> {
               );
 
               if (totalCopiedCount! > 0) {
-                CustomAppToast.show(
-                  context: context,
-                  type: ToastType.success,
-                  message: AppLocalizations.of(
-                    context,
-                  )!.copiedItemsToFolder(totalCopiedCount!, folderName),
+                showAppSnackbar(
+                  context,
+                  AppLocalizations.of(context)!.copiedItemsToFolder(totalCopiedCount!, folderName),
                 );
               } else {
-                CustomAppToast.show(
-                  context: context,
-                  type: ToastType.info,
-                  message: AppLocalizations.of(context)!.noItemsCopied,
+                showAppSnackbar(
+                  context,
+                  AppLocalizations.of(context)!.noItemsCopied,
                 );
               }
 
@@ -399,8 +385,22 @@ class FileExplorerPageState extends State<FileExplorerPage> {
         ),
       ],
       child: Scaffold(
-        appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+        appBar: MechanixAppBar.small(
           automaticallyImplyLeading: false,
+          backgroundColor: Colors.transparent,
+          leading: ExplorerAppBarLeading(state: this),
+          actions: [
+            BlocSelector<FilesBloc, FilesState, bool>(
+              selector: (state) => state.isCopyMode || state.isMoveMode,
+              builder: (context, isDestinationMode) {
+                return ExplorerAppBarActions(
+                  state: this,
+                  isDestinationMode: isDestinationMode,
+                );
+              },
+            ),
+          ],
           title: BlocSelector<
             FilesBloc,
             FilesState,
@@ -461,7 +461,7 @@ class FileExplorerPageState extends State<FileExplorerPage> {
           children: [
             Column(
               children: [
-                const Divider(height: 1, color: AppColors.backgroundVariant),
+                const MechanixDivider(space: 1),
                 Expanded(
                   child: ExplorerListSection(
                     controller: controller,
@@ -483,7 +483,11 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                 return Positioned.fill(
                   child: GestureDetector(
                     onTap: closePanel,
-                    child: Container(color: Colors.black54),
+                    child: Container(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.scrim.withValues(alpha: 0.54),
+                    ),
                   ),
                 );
               },
@@ -491,54 +495,26 @@ class FileExplorerPageState extends State<FileExplorerPage> {
           ],
         ),
 
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ValueListenableBuilder(
-              valueListenable: activePanelNotifier,
-              builder: (context, activePanel, _) {
-                return ValueListenableBuilder(
-                  valueListenable: infoPathNotifier,
-                  builder: (context, infoPath, _) {
-                    return AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: BottomPanel(
-                        activePanel: activePanel,
-                        controller: controller,
-                        state: this,
-                        closePanel: closePanel,
-                        infoPath: infoPath,
-                        selectedItemPath: selectedItemPathNotifier.value,
-                      ),
-                    );
-                  },
+        bottomNavigationBar: ValueListenableBuilder(
+          valueListenable: activePanelNotifier,
+          builder: (context, activePanel, _) {
+            return ValueListenableBuilder(
+              valueListenable: infoPathNotifier,
+              builder: (context, infoPath, _) {
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: BottomPanel(
+                    activePanel: activePanel,
+                    controller: controller,
+                    state: this,
+                    closePanel: closePanel,
+                    infoPath: infoPath,
+                    selectedItemPath: selectedItemPathNotifier.value,
+                  ),
                 );
               },
-            ),
-
-            BlocBuilder<FilesBloc, FilesState>(
-              builder: (context, filesState) {
-                final isDestinationMode =
-                    filesState.isCopyMode || filesState.isMoveMode;
-
-                if (isDestinationMode) {
-                  return PasteDestinationBottomBar(
-                    rootContext: context,
-                    isCopyMode: filesState.isCopyMode,
-                  );
-                }
-
-                return ValueListenableBuilder<bool>(
-                  valueListenable: selectionModeNotifier,
-                  builder: (_, selecting, __) {
-                    return selecting
-                        ? SelectionBottomBar(rootContext: context)
-                        : NormalBottomBar(rootContext: context);
-                  },
-                );
-              },
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -780,51 +756,41 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     final oldPath = p.join(controller.getCurrentPath, initialName);
     controller.markNewFolder(oldPath);
 
-    return showModalBottomSheet<String>(
+    return MechanixBottomSheet.showModal<String>(
       context: context,
-      isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.transparent,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setState) {
-            final text = controllerText.text.trim();
-            final isEmpty = text.isEmpty;
+            final l10n = AppLocalizations.of(ctx)!;
+            final theme = Theme.of(ctx);
+            final colorScheme = theme.colorScheme;
+            final isEmpty = controllerText.text.trim().isEmpty;
 
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(ctx).viewInsets.bottom,
-              ),
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.backgroundVariantDark,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                ),
-                padding: const EdgeInsets.only(left: 16, right: 16),
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Divider(
-                      height: 1,
-                      color: AppColors.backgroundVariant,
-                    ),
-
-                    const SizedBox(height: 12),
-
                     /// header
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: EllipsizedText(
-                            AppLocalizations.of(ctx)!.renameItem(initialName),
+                            l10n.renameItem(initialName),
                             type: EllipsisType.middle,
-                            style: Theme.of(context).textTheme.labelLarge,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: colorScheme.onSurface,
+                            ),
                           ),
                         ),
-                        CustomIconButton.icon(
-                          iconData: Icons.close,
+                        MechanixIconButton.standard(
+                          type: IconButtonType.rounded,
+                          icon: const Icon(Icons.close),
                           onPressed: () {
                             controller.clearLiveRename();
                             controller.clearNewFolder();
@@ -834,53 +800,41 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                       ],
                     ),
 
-                    const SizedBox(height: 12),
-
-                    const Divider(
-                      height: 1,
-                      color: AppColors.backgroundVariant,
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    TextField(
-                      controller: controllerText,
-                      focusNode: _focusNode,
-                      autofocus: false,
-                      onChanged: (v) {
-                        setState(() {});
-                        controller.setLiveRename(oldPath, v);
-                      },
-                      onSubmitted: (_) {
-                        _submitRename(
-                          ctx,
-                          oldPath,
-                          controllerText.text.trim(),
-                          initialName,
-                        );
-                      },
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        hintText: AppLocalizations.of(ctx)!.enterName,
-                        errorText:
-                            isEmpty
-                                ? AppLocalizations.of(ctx)!.nameCannotBeEmpty
-                                : null,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        suffixIcon: CustomIconButton.asset(
-                          assetPath: FileIcons.clear,
-                          onPressed: controllerText.clear,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+                      child: MechanixTextField.outlined(
+                        key: const ValueKey('rename_field'),
+                        controller: controllerText,
+                        focusNode: _focusNode,
+                        autofocus: false,
+                        hintText: l10n.enterName,
+                        errorText: isEmpty ? l10n.nameCannotBeEmpty : null,
+                        textInputAction: TextInputAction.done,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colorScheme.onSurface,
                         ),
+                        suffixIcon: MechanixIconButton.standard(
+                          type: IconButtonType.rounded,
+                          icon: const ImageIcon(AssetImage(FileIcons.clear)),
+                          onPressed: () {
+                            controllerText.clear();
+                            setState(() {});
+                            controller.setLiveRename(oldPath, '');
+                          },
+                        ),
+                        onChanged: (v) {
+                          setState(() {});
+                          controller.setLiveRename(oldPath, v);
+                        },
+                        onSubmitted: (_) {
+                          _submitRename(
+                            ctx,
+                            oldPath,
+                            controllerText.text.trim(),
+                            initialName,
+                          );
+                        },
                       ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    const Divider(
-                      height: 1,
-                      color: AppColors.backgroundVariant,
                     ),
                   ],
                 ),
@@ -917,11 +871,7 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
     if (exists) {
       if (!ctx.mounted) return;
-      CustomAppToast.show(
-        context: ctx,
-        message: AppLocalizations.of(ctx)!.itemAlreadyExists,
-        type: ToastType.error,
-      );
+      showAppSnackbar(ctx, AppLocalizations.of(ctx)!.itemAlreadyExists);
       return;
     }
 

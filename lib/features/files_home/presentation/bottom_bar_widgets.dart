@@ -1,55 +1,30 @@
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/widgets/bottom_bar/bottom_bar.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
 import 'package:flutter/material.dart';
+import 'package:widgets/widgets.dart';
 
-class NormalBottomBar extends StatelessWidget {
-  const NormalBottomBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BottomBar(
-      key: const ValueKey('normal_bottom_bar'),
-
-      leading: CustomIconButton.asset(
-        assetPath: FileIcons.back,
-        onPressed: () {
-          // TODO: Handle close app
-        },
-      ),
-    );
-  }
-}
-
-class PasteDestinationBottomBar extends StatelessWidget {
-  final VoidCallback onBack;
+/// App bar actions on the Locations page while a copy or move waits for a
+/// destination: paste (disabled here, a location must be opened first) and
+/// the paste menu.
+class HomePasteDestinationActions extends StatelessWidget {
   final VoidCallback onMenu;
-  final VoidCallback? onConfirm;
 
-  const PasteDestinationBottomBar({
-    super.key,
-    required this.onBack,
-    required this.onMenu,
-    this.onConfirm,
-  });
+  const HomePasteDestinationActions({super.key, required this.onMenu});
 
   @override
   Widget build(BuildContext context) {
-    return BottomBar(
-      leading: CustomIconButton.asset(
-        assetPath: FileIcons.back,
-        enabled: false,
-        onPressed: () {},
-      ),
-
-      trailing: [
-        CustomIconButton.asset(
-          assetPath: FileIcons.check,
-          onPressed: () {},
-          enabled: false,
+    return Row(
+      key: const ValueKey('home_paste_destination_actions'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const MechanixIconButton.standard(
+          type: IconButtonType.rounded,
+          icon: ImageIcon(AssetImage(FileIcons.check)),
+          onPressed: null,
         ),
-        CustomIconButton.asset(
-          assetPath: FileIcons.moreVert,
+        MechanixIconButton.standard(
+          key: const ValueKey('home_menu_button'),
+          type: IconButtonType.rounded,
+          icon: const ImageIcon(AssetImage(FileIcons.moreVert)),
           onPressed: onMenu,
         ),
       ],

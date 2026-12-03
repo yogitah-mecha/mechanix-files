@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:mechanix_files/core/theme/app_theme.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
-import 'package:mechanix_files/core/widgets/custom_button.dart';
-import 'package:mechanix_files/core/widgets/middle_ellipsis_text.dart';
-import 'package:mechanix_files/core/widgets/toast/custom_app_toast.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
@@ -16,6 +14,7 @@ import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
+import 'package:widgets/widgets.dart';
 
 class FileConflict {
   final String path;
@@ -62,18 +61,16 @@ class PasteHandler {
       if (!context.mounted) return;
 
       if (totalMovedCount != null && totalMovedCount! > 0) {
-        CustomAppToast.show(
-          context: context,
-          type: ToastType.success,
-          message: AppLocalizations.of(
+        showAppSnackbar(
+          context,
+          AppLocalizations.of(
             context,
           )!.movedItemToFolder(itemName, folderName),
         );
       } else {
-        CustomAppToast.show(
-          context: context,
-          type: ToastType.info,
-          message: AppLocalizations.of(context)!.noItemsMoved,
+        showAppSnackbar(
+          context,
+          AppLocalizations.of(context)!.noItemsMoved,
         );
       }
       totalMovedCount = null;
@@ -120,10 +117,9 @@ class PasteHandler {
       bloc.add(CancelMoveMode());
       reload();
 
-      CustomAppToast.show(
-        context: context,
-        type: ToastType.success,
-        message: AppLocalizations.of(
+      showAppSnackbar(
+        context,
+        AppLocalizations.of(
           context,
         )!.movedItemsToFolder(movePathCount, folderName),
       );
@@ -160,10 +156,9 @@ class PasteHandler {
       explorerState?.closePanel();
       explorerState?.modeNotifier.value = ExplorerMode.browsing;
 
-      CustomAppToast.show(
-        context: context,
-        type: ToastType.success,
-        message: AppLocalizations.of(
+      showAppSnackbar(
+        context,
+        AppLocalizations.of(
           context,
         )!.copiedItemsToFolder(copyPathCount, folderName),
       );
@@ -177,15 +172,12 @@ class PasteHandler {
     required BuildContext context,
     required int movePathCount,
   }) async {
-    await showModalBottomSheet(
+    await MechanixBottomSheet.showModal<void>(
       context: context,
-      isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        return Container(
-          decoration: const BoxDecoration(color: AppColors.backgroundVariant),
+        return Padding(
           padding: const EdgeInsets.only(
             left: 16,
             right: 16,
@@ -198,18 +190,20 @@ class PasteHandler {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(AppLocalizations.of(context)!.cannotMoveFileOverItself),
+                Text(
+                  AppLocalizations.of(context)!.cannotMoveFileOverItself,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
 
                 const SizedBox(height: 16),
 
                 Row(
                   children: [
                     Expanded(
-                      child: CustomButton(
+                      child: MechanixButton.outline(
+                        size: ButtonSize.large,
+                        widthSizing: ButtonLayoutSizing.fill,
                         label: AppLocalizations.of(context)!.cancel,
-                        backgroundColor: AppColors.onSurfaceVariantDark,
-                        textColor: AppColors.onSurface,
-                        borderRadius: 0,
                         onPressed: () {
                           context.read<FilesBloc>().add(CancelMoveMode());
 
@@ -221,14 +215,12 @@ class PasteHandler {
                     const SizedBox(width: 12),
 
                     Expanded(
-                      child: CustomButton(
-                        label:
-                            movePathCount > 1
+                      child: MechanixButton.filled(
+                        size: ButtonSize.large,
+                        widthSizing: ButtonLayoutSizing.fill,
+                        label: movePathCount > 1
                                 ? AppLocalizations.of(context)!.skipAll
                                 : AppLocalizations.of(context)!.skip,
-                        backgroundColor: AppColors.onSurface,
-                        textColor: AppColors.surface,
-                        borderRadius: 0,
                         onPressed: () {
                           Navigator.pop(sheetContext);
                         },
@@ -253,19 +245,15 @@ class PasteHandler {
     for (final conflict in conflicts) {
       if (!context.mounted) return;
 
-      final strategy = await showModalBottomSheet<ConflictResolutionStrategy>(
+      final strategy = await MechanixBottomSheet.showModal<
+        ConflictResolutionStrategy
+      >(
         context: context,
         useRootNavigator: true,
-        isScrollControlled: true,
         isDismissible: false,
         enableDrag: false,
-        backgroundColor: Colors.transparent,
         builder: (sheetContext) {
-          return ClipPath(
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppColors.backgroundVariant,
-              ),
+          return Padding(
               padding: const EdgeInsets.only(
                 left: 16,
                 right: 16,
@@ -280,10 +268,14 @@ class PasteHandler {
                   children: [
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final fileStyle =
-                            Theme.of(context).textTheme.headlineLarge;
-                        final suffixStyle =
-                            Theme.of(context).textTheme.titleLarge;
+                        final textTheme = Theme.of(context).textTheme;
+                        final colorScheme = Theme.of(context).colorScheme;
+                        final fileStyle = textTheme.titleLarge?.copyWith(
+                          color: colorScheme.onSurface,
+                        );
+                        final suffixStyle = textTheme.titleMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        );
                         const suffix = ' already exists';
 
                         // Measure suffix width
@@ -320,11 +312,10 @@ class PasteHandler {
                     Row(
                       children: [
                         Expanded(
-                          child: CustomButton(
+                          child: MechanixButton.outline(
+                            size: ButtonSize.large,
+                            widthSizing: ButtonLayoutSizing.fill,
                             label: AppLocalizations.of(context)!.cancel,
-                            backgroundColor: AppColors.onSurfaceVariantDark,
-                            textColor: AppColors.onSurface,
-                            borderRadius: 0,
                             onPressed: () {
                               if (totalMovedCount != null &&
                                   totalMovedCount! > 0) {
@@ -342,11 +333,10 @@ class PasteHandler {
                         const SizedBox(width: 12),
 
                         Expanded(
-                          child: CustomButton(
+                          child: MechanixButton.filled(
+                            size: ButtonSize.large,
+                            widthSizing: ButtonLayoutSizing.fill,
                             label: AppLocalizations.of(context)!.replace,
-                            backgroundColor: AppColors.onSurface,
-                            textColor: AppColors.surface,
-                            borderRadius: 0,
                             onPressed: () {
                               Navigator.pop(
                                 sheetContext,
@@ -360,7 +350,6 @@ class PasteHandler {
                   ],
                 ),
               ),
-            ),
           );
         },
       );
@@ -408,9 +397,7 @@ class ConflictResolutionBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final fileName = p.basename(conflictingPaths.first);
     final currentConflict = conflictingPaths.first;
-    return ClipPath(
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.backgroundVariant),
+    return Padding(
         padding: const EdgeInsets.only(
           left: 16,
           right: 16,
@@ -426,8 +413,14 @@ class ConflictResolutionBottomSheet extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   const suffixText = ' already exists';
-                  final suffixStyle = Theme.of(context).textTheme.titleLarge;
-                  final nameStyle = Theme.of(context).textTheme.headlineLarge;
+                  final textTheme = Theme.of(context).textTheme;
+                  final colorScheme = Theme.of(context).colorScheme;
+                  final suffixStyle = textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  );
+                  final nameStyle = textTheme.titleLarge?.copyWith(
+                    color: colorScheme.onSurface,
+                  );
                   final suffixWidth = textWidth(suffixText, suffixStyle!);
                   final availableForName = constraints.maxWidth - suffixWidth;
                   final truncatedName = middleEllipsisString(
@@ -457,11 +450,10 @@ class ConflictResolutionBottomSheet extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: CustomButton(
+                    child: MechanixButton.outline(
+                      size: ButtonSize.large,
+                      widthSizing: ButtonLayoutSizing.fill,
                       label: AppLocalizations.of(context)!.cancel,
-                      backgroundColor: AppColors.onSurfaceVariantDark,
-                      textColor: AppColors.onSurface,
-                      borderRadius: 0,
                       onPressed: () {
                         if (totalCopiedCount != null && totalCopiedCount! > 0) {
                           totalCopiedCount = totalCopiedCount! - 1;
@@ -482,11 +474,10 @@ class ConflictResolutionBottomSheet extends StatelessWidget {
                   const SizedBox(width: 12),
 
                   Expanded(
-                    child: CustomButton(
+                    child: MechanixButton.filled(
+                      size: ButtonSize.large,
+                      widthSizing: ButtonLayoutSizing.fill,
                       label: AppLocalizations.of(context)!.replace,
-                      backgroundColor: AppColors.onSurface,
-                      textColor: AppColors.surface,
-                      borderRadius: 0,
                       onPressed: () {
                         context.read<FilesBloc>().add(
                           ContinueCopyWithConflictResolution(
@@ -505,7 +496,6 @@ class ConflictResolutionBottomSheet extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 }

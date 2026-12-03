@@ -1,7 +1,7 @@
 import 'dart:io' as io;
 import 'dart:ui' as ui;
 
-import 'package:mechanix_files/core/widgets/toast/custom_app_toast.dart';
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
@@ -231,14 +231,12 @@ void handleTap(
 }
 
 void showUnsupportedFileToastMessage(BuildContext context, String fileType) {
-  CustomAppToast.show(
-    context: context,
-    type: ToastType.error,
-    message:
-        fileType.isEmpty
-            ? AppLocalizations.of(context)!.unsupportedFileTypeErrorMessage
-            : AppLocalizations.of(
-              context,
-            )!.unsupportedFileTypeErrorMessageWithType(fileType),
+  showAppSnackbar(
+    context,
+    fileType.isEmpty
+        ? AppLocalizations.of(context)!.unsupportedFileTypeErrorMessage
+        : AppLocalizations.of(
+          context,
+        )!.unsupportedFileTypeErrorMessageWithType(fileType),
   );
 }

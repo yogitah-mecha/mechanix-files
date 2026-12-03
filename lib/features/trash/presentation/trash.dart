@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/core/theme/app_theme.dart';
-import 'package:mechanix_files/core/widgets/bottom_bar/bottom_bar.dart';
-import 'package:mechanix_files/core/widgets/custom_icon_button.dart';
-import 'package:mechanix_files/core/widgets/toast/custom_app_toast.dart';
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
@@ -14,6 +11,7 @@ import 'package:mechanix_files/features/trash/presentation/list_view.dart';
 import 'package:mechanix_files/features/trash/services/trash_path_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:widgets/widgets.dart';
 
 class TrashPage extends StatefulWidget {
   const TrashPage({super.key});
@@ -100,17 +98,21 @@ class TrashPageState extends State<TrashPage> {
               (previous, current) =>
                   previous.error != current.error && current.error != null,
           listener: (context, state) {
-            CustomAppToast.show(
-              context: context,
-              message: state.error ?? '',
-              type: ToastType.error,
-            );
+            showAppSnackbar(context, state.error ?? '');
           },
         ),
       ],
       child: Scaffold(
-        appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+        appBar: MechanixAppBar.small(
           automaticallyImplyLeading: false,
+          backgroundColor: Colors.transparent,
+          leading: MechanixIconButton.standard(
+            key: const ValueKey('trash_back_button'),
+            type: IconButtonType.rounded,
+            icon: const ImageIcon(AssetImage(FileIcons.back)),
+            onPressed: handleBack,
+          ),
           title: ExplorerBreadcrumbs(
             isCopyMode: false,
             isMoveMode: false,
@@ -129,7 +131,7 @@ class TrashPageState extends State<TrashPage> {
 
         body: Column(
           children: [
-            const Divider(height: 1, color: AppColors.backgroundVariant),
+            const MechanixDivider(space: 1),
 
             Expanded(
               child: TrashListSection(
@@ -138,13 +140,6 @@ class TrashPageState extends State<TrashPage> {
               ),
             ),
           ],
-        ),
-
-        bottomNavigationBar: BottomBar(
-          leading: CustomIconButton.asset(
-            assetPath: FileIcons.back,
-            onPressed: handleBack,
-          ),
         ),
       ),
     );
