@@ -4,7 +4,13 @@
   "homeDirectory": "Home directory",
   "home" : "Home",
   "documents" : "Documents",
-  "recent": "Recent",
+  "recent": "Recents",
+  "onThisDevice": "On this Device",
+  "music": "Music",
+  "videos": "Videos",
+  "usbDrive": "USB drive",
+  "allowFileTransfer": "Allow file transfer in its USB settings.",
+  "phoneNotSharing": "Allow file transfer",
   "hardDriveTitle": "Hard Drive",
   "root" : "Root ( / )",
   "fileInfo" : "Info",
@@ -163,6 +169,42 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "itemCountWithSize": "{count, plural, =1{1 item} other{{count} items}} · {size}",
+  "@itemCountWithSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "notMounted": "Not mounted",
+  "mountFailed": "Couldn't open {name}",
+  "@mountFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ejected": "{name} can be removed",
+  "@ejected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ejectFailed": "Couldn't eject {name}",
+  "@ejectFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   }

@@ -8,8 +8,7 @@ import 'package:mechanix_files/features/files_explorer/presentation/file_explore
 import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
 
-/// The app bar of a file preview: back, the file name, and the copy and
-/// info actions.
+/// Preview app bar: back, file name, copy and info.
 PreferredSizeWidget buildPreviewAppBar({
   required BuildContext context,
   required String path,

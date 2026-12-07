@@ -3,10 +3,9 @@ class FileIcons {
   static const String arrow = 'assets/images/arrow.png';
   static const String moreVert = 'assets/images/dots_three_vertical.png';
   static const String file = 'assets/images/file.png';
-  static const String folder = 'assets/images/fold.png';
   static const String imageFile = 'assets/images/image_file.png';
   static const String pdfFile = 'assets/images/pdf.png';
-  static const String unfoldDir = 'assets/images/unfold_dir.png';
+  static const String folder = 'assets/images/folder.png';
   static const String textFile = 'assets/images/text_file.png';
   static const String audioFile = 'assets/images/audio_file.png';
   static const String videoFile = 'assets/images/video_file.png';
@@ -41,4 +40,9 @@ class FileIcons {
   static const String check = 'assets/images/check.png';
   static const String musicNote = 'assets/images/music_note.png';
   static const String arrowDown = 'assets/images/arrow_down.png';
+  static const String audio = 'assets/images/audio.png';
+  static const String videos = 'assets/images/videos.png';
+  static const String comet = 'assets/images/comet.png';
+  static const String trash = 'assets/images/trash.png';
+  static const String mobile = 'assets/images/mobile.png';
 }

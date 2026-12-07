@@ -127,8 +127,44 @@ abstract class AppLocalizations {
   /// No description provided for @recent.
   ///
   /// In en, this message translates to:
-  /// **'Recent'**
+  /// **'Recents'**
   String get recent;
+
+  /// No description provided for @onThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'On this Device'**
+  String get onThisDevice;
+
+  /// No description provided for @music.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get music;
+
+  /// No description provided for @videos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get videos;
+
+  /// No description provided for @usbDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'USB drive'**
+  String get usbDrive;
+
+  /// No description provided for @allowFileTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow file transfer in its USB settings.'**
+  String get allowFileTransfer;
+
+  /// No description provided for @phoneNotSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow file transfer'**
+  String get phoneNotSharing;
 
   /// No description provided for @hardDriveTitle.
   ///
@@ -507,6 +543,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No items} =1{1 item} other{{count} items}}'**
   String searchResults(int count);
+
+  /// No description provided for @itemCountWithSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}} · {size}'**
+  String itemCountWithSize(int count, String size);
+
+  /// No description provided for @notMounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not mounted'**
+  String get notMounted;
+
+  /// No description provided for @mountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open {name}'**
+  String mountFailed(String name);
+
+  /// No description provided for @ejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can be removed'**
+  String ejected(String name);
+
+  /// No description provided for @ejectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t eject {name}'**
+  String ejectFailed(String name);
 }
 
 class _AppLocalizationsDelegate

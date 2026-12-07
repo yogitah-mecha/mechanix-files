@@ -97,8 +97,8 @@ class ExplorerListSection extends StatelessWidget {
                             minHeight: 64,
                             gap: 16,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 4,
+                              horizontal: 20,
+                              vertical: 8,
                             ),
                             leadingIconColor: colorScheme.onSurfaceVariant,
                             leadingWidgets: [
@@ -109,7 +109,7 @@ class ExplorerListSection extends StatelessWidget {
                                       (_) =>
                                           state?.toggleSelection(entity.path),
                                 ),
-                              ImageIcon(AssetImage(entity.iconPath), size: 24),
+                              _FileIconTile(icon: entity.iconPath),
                             ],
 
                             /// Title + Date
@@ -193,6 +193,33 @@ class ExplorerListSection extends StatelessWidget {
       path: entity.path,
       controller: controller,
       state: state,
+    );
+  }
+}
+
+/// A file or folder icon on a small square tile, as in the design.
+class _FileIconTile extends StatelessWidget {
+  final String icon;
+
+  const _FileIconTile({required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: ImageIcon(
+        AssetImage(icon),
+        size: 20,
+        color: colorScheme.onSurface,
+      ),
     );
   }
 }

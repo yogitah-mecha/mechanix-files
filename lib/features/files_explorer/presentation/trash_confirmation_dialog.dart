@@ -3,8 +3,7 @@ import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:widgets/widgets.dart';
 
-/// Asks to confirm moving [itemCount] items to Trash. Completes with true
-/// when the user confirms.
+/// Confirms moving [itemCount] items to Trash; true if confirmed.
 Future<bool?> showMoveToTrashConfirmationSheet({
   required BuildContext context,
   required int itemCount,

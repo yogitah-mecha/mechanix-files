@@ -177,71 +177,14 @@ class ExplorerBreadcrumbs extends StatelessWidget {
       );
     }
 
-    /// ---------------- NORMAL BREADCRUMB ----------------
+    /// ---------------- CURRENT FOLDER ----------------
     final breadcrumbs = _buildBreadcrumbs(context);
 
-    return SizedBox(
-      width: double.infinity,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          scrollbars: false,
-          dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
-        ),
-        child: SingleChildScrollView(
-          controller: scrollController,
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: List.generate(breadcrumbs.length, (index) {
-              final item = breadcrumbs[index];
-              final isLast = index == breadcrumbs.length - 1;
-
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap:
-                          isLast
-                              ? null
-                              : () async {
-                                await controller.openDirectory(
-                                  AppFileSystem.instance.directory(
-                                    item['path']!,
-                                  ),
-                                );
-                                if (scrollController.hasClients) {
-                                  scrollController.jumpTo(0);
-                                }
-                              },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 4,
-                        ),
-                        child: Text(
-                          item['label']!,
-                          overflow: TextOverflow.ellipsis,
-                          style: crumbStyle(isLast),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (!isLast)
-                    Icon(
-                      Icons.chevron_right,
-                      size: 28,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                ],
-              );
-            }),
-          ),
-        ),
-      ),
+    return Text(
+      breadcrumbs.last['label']!,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: headerStyle,
     );
   }
 

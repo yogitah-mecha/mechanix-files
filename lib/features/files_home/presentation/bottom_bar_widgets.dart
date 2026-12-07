@@ -2,9 +2,7 @@ import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:flutter/material.dart';
 import 'package:widgets/widgets.dart';
 
-/// App bar actions on the Locations page while a copy or move waits for a
-/// destination: paste (disabled here, a location must be opened first) and
-/// the paste menu.
+/// Locations app bar actions while picking a paste destination.
 class HomePasteDestinationActions extends StatelessWidget {
   final VoidCallback onMenu;
 

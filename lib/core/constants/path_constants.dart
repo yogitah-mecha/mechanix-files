@@ -7,6 +7,11 @@ class AppPaths {
   static String documentsDir =
       '${Platform.environment['HOME'] ?? '/home/mecha'}/Documents';
 
+  static String videosDir =
+      '${Platform.environment['HOME'] ?? '/home/mecha'}/Videos';
+  static String musicDir =
+      '${Platform.environment['HOME'] ?? '/home/mecha'}/Music';
+
   /// Virtual recent page (not filesystem path)
   static const String recentDir = '/recent';
 

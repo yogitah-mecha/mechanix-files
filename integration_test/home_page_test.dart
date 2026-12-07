@@ -53,15 +53,16 @@ void main() {
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
       // Verify the essential directory options on the home screen
-      expect(find.text(localizations.homeDirectory), findsOneWidget);
+      expect(find.text(localizations.onThisDevice), findsOneWidget);
       expect(find.text(localizations.recent), findsOneWidget);
       expect(find.text(localizations.downloads), findsOneWidget);
       expect(find.text(localizations.documents), findsOneWidget);
+      expect(find.text(localizations.music), findsOneWidget);
+      expect(find.text(localizations.videos), findsOneWidget);
       expect(find.text(localizations.trash), findsOneWidget);
-      expect(find.text(localizations.root), findsOneWidget);
 
-      // 1. Test navigation to Home directory
-      await tester.tap(find.text(localizations.homeDirectory));
+      // 1. Test navigation to On this Device (home directory)
+      await tester.tap(find.text(localizations.onThisDevice));
       await tester.pumpAndSettle();
       expect(find.byType(FileExplorerPage), findsOneWidget);
       await tester.tap(findIconButtonByAsset(FileIcons.back));
@@ -100,8 +101,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
-      // 6. Test navigation to Root ( / ) screen
-      await tester.tap(find.text(localizations.root));
+      // 6. Test navigation to Music
+      await tester.tap(find.text(localizations.music));
+      await tester.pumpAndSettle();
+      expect(find.byType(FileExplorerPage), findsOneWidget);
+      await tester.tap(findIconButtonByAsset(FileIcons.back));
+      await tester.pumpAndSettle();
+      expect(find.text(localizations.filesHomeTitle), findsOneWidget);
+
+      // 7. Test navigation to Videos
+      await tester.tap(find.text(localizations.videos));
       await tester.pumpAndSettle();
       expect(find.byType(FileExplorerPage), findsOneWidget);
       await tester.tap(findIconButtonByAsset(FileIcons.back));

@@ -23,7 +23,7 @@ class FileItem {
 
 extension FileItemIcon on FileItem {
   String get iconPath {
-    if (type == 'dir') return FileIcons.unfoldDir;
+    if (type == 'dir') return FileIcons.folder;
     if (type == '.pdf') return FileIcons.pdfFile;
     if (type == '.xlsx') return FileIcons.excelFile;
     if (type == '.txt') return FileIcons.textFile;
@@ -81,7 +81,7 @@ extension FileSystemEntityIcon on io.FileSystemEntity {
     var ext = path.contains('.') ? path.split('.').last.toLowerCase() : 'dir';
     ext = ".$ext";
 
-    if (ext == '.dir') return FileIcons.unfoldDir;
+    if (ext == '.dir') return FileIcons.folder;
     if (ext == '.pdf') return FileIcons.pdfFile;
     if (ext == '.xlsx' || ext == '.xls') return FileIcons.excelFile;
     if (ext == '.txt') return FileIcons.textFile;

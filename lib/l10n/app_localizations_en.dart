@@ -24,7 +24,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documents => 'Documents';
 
   @override
-  String get recent => 'Recent';
+  String get recent => 'Recents';
+
+  @override
+  String get onThisDevice => 'On this Device';
+
+  @override
+  String get music => 'Music';
+
+  @override
+  String get videos => 'Videos';
+
+  @override
+  String get usbDrive => 'USB drive';
+
+  @override
+  String get allowFileTransfer => 'Allow file transfer in its USB settings.';
+
+  @override
+  String get phoneNotSharing => 'Allow file transfer';
 
   @override
   String get hardDriveTitle => 'Hard Drive';
@@ -278,5 +296,34 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: 'No items',
     );
     return '$_temp0';
+  }
+
+  @override
+  String itemCountWithSize(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0 · $size';
+  }
+
+  @override
+  String get notMounted => 'Not mounted';
+
+  @override
+  String mountFailed(String name) {
+    return 'Couldn\'t open $name';
+  }
+
+  @override
+  String ejected(String name) {
+    return '$name can be removed';
+  }
+
+  @override
+  String ejectFailed(String name) {
+    return 'Couldn\'t eject $name';
   }
 }

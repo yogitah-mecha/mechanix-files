@@ -66,6 +66,7 @@ dependencies:
   flutter_code_editor: ^0.3.5
   docx_viewer: ^1.0.1
   show_fps: ^1.1.0
+  dbus: ^0.7.14
   widgets:
     git:
       url: https://github.com/mecha-org/mechanix.dart.git

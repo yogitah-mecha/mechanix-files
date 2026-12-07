@@ -43,7 +43,15 @@ class FileExplorerPage extends StatefulWidget {
   final String? startPath;
   final List<FileItem> path;
 
-  const FileExplorerPage({super.key, this.startPath, this.path = const []});
+  /// Opens the search field once the start folder is loaded.
+  final bool startWithSearch;
+
+  const FileExplorerPage({
+    super.key,
+    this.startPath,
+    this.path = const [],
+    this.startWithSearch = false,
+  });
 
   @override
   State<FileExplorerPage> createState() => FileExplorerPageState();
@@ -93,8 +101,9 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     controller.getPathNotifier.addListener(_onPathChanged);
     controller.paginatedEntities.addListener(_onEntitiesChanged);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _initializeExplorer();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _initializeExplorer();
+      if (mounted && widget.startWithSearch) onSearchPressed();
     });
 
     _openKeyboardAfterLoad();
@@ -243,12 +252,15 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     final isDownloadsDir = currentPath == downloadsDir;
     final isHomeDir = currentPath == homeDir;
     final isRecentDir = currentPath == recentDir;
+    // Back from the folder this page opened on returns to Locations.
+    final isStartDir = currentPath == widget.startPath;
     isHomePageDir =
         isHomeDir ||
         isDownloadsDir ||
         isDocumentsDir ||
         isAtRoot ||
-        isRecentDir;
+        isRecentDir ||
+        isStartDir;
 
     return MultiBlocListener(
       listeners: [
