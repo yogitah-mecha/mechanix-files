@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'package:ellipsized_text/ellipsized_text.dart';
 import 'package:file/file.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
 import 'package:mechanix_files/core/utils/snackbar.dart';
@@ -10,12 +8,18 @@ import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
-import 'package:mechanix_files/features/files_explorer/data/models/conflict_resolution_strategy.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/bottom_bar_widgets.dart';
+import 'package:mechanix_files/features/files_explorer/data/repositories/file_repository.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/explorer_app_bar.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/breadcrumbs.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/commons.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/trash_confirmation_dialog.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/folder_actions_menu.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/folder_picker_sheet.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/list_view.dart';
+import 'package:mechanix_files/features/trash/presentation/trash.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/multiselect_actions_menu.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/name_sheet.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/paste_handler.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/search_dialog.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
@@ -26,8 +30,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
-
-enum ExplorerBottomPanel { none, menu, info, selectMenu, pasteMenu }
 
 enum ExplorerMode {
   browsing, // normal explorer
@@ -77,14 +79,9 @@ class FileExplorerPageState extends State<FileExplorerPage> {
   bool isHomePageDir = false;
   bool _copyConflictDialogOpen = false;
 
-  final ValueNotifier<ExplorerBottomPanel> activePanelNotifier = ValueNotifier(
-    ExplorerBottomPanel.none,
-  );
-  final ValueNotifier<String?> infoPathNotifier = ValueNotifier(null);
   final ValueNotifier<ExplorerMode> modeNotifier = ValueNotifier(
     ExplorerMode.browsing,
   );
-  final ValueNotifier<String?> selectedItemPathNotifier = ValueNotifier(null);
   final ScrollController breadcrumbScrollController = ScrollController();
   final searchOverlayController = SearchOverlayController();
   final _focusNode = FocusNode();
@@ -220,13 +217,7 @@ class FileExplorerPageState extends State<FileExplorerPage> {
       return;
     }
 
-    // 2. Close bottom menu if open
-    if (activePanelNotifier.value != ExplorerBottomPanel.none) {
-      closePanel();
-      return;
-    }
-
-    // 3. Normal navigation logic
+    // 2. Normal navigation logic
     if (controller.getCurrentPath.isEmpty) return;
 
     final current = AppFileSystem.instance.directory(controller.getCurrentPath);
@@ -264,15 +255,21 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
     return MultiBlocListener(
       listeners: [
-        // Global error message handler
+        // Global error message handler: the one place errors are shown.
         BlocListener<FilesBloc, FilesState>(
           listenWhen:
               (previous, current) =>
                   previous.error != current.error && current.error != null,
           listener: (context, state) {
+            final l10n = AppLocalizations.of(context)!;
+            final error = state.error ?? '';
             showAppSnackbar(
               context,
-              AppLocalizations.of(context)!.errorMessage(state.error ?? ''),
+              error.startsWith('Failed to copy')
+                  ? l10n.copyFailed
+                  : error.startsWith('Failed to move')
+                  ? l10n.moveFailed
+                  : l10n.errorMessage(error),
             );
           },
         ),
@@ -307,12 +304,10 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
               if (!mounted) return;
 
-              final folderName = p.basename(state.conflictDestinationPath);
-
               if (totalMovedCount != null && totalMovedCount! > 0) {
-                showAppSnackbar(
-                  context,
-                  AppLocalizations.of(context)!.movedItemsToFolder(totalMovedCount!, folderName),
+                showMovedSnackbar(
+                  totalMovedCount!,
+                  state.conflictDestinationPath,
                 );
               } else {
                 showAppSnackbar(
@@ -343,33 +338,20 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                 state.isCopyMode) {
               totalCopiedCount ??= state.copiedPaths.length;
 
-              MechanixBottomSheet.showModal<ConflictResolutionStrategy>(
+              resolveCopyConflicts(
                 context: context,
-                useRootNavigator: true,
-                isDismissible: false,
-                enableDrag: false,
-                builder: (sheetContext) {
-                  return ConflictResolutionBottomSheet(
-                    conflictingPaths: state.conflictingPaths,
-                    destinationPath: state.conflictDestinationPath,
-                    controller: controller,
-                  );
-                },
+                conflictingPaths: state.conflictingPaths,
+                destinationPath: state.conflictDestinationPath,
+                controller: controller,
               );
             } else if (!state.loading &&
                 state.conflictingPaths.isEmpty &&
                 !state.isCopyMode &&
                 totalCopiedCount != null) {
-              final folderName = p.basename(
-                state.conflictDestinationPath.isNotEmpty
-                    ? state.conflictDestinationPath
-                    : currentPath,
-              );
-
               if (totalCopiedCount! > 0) {
                 showAppSnackbar(
                   context,
-                  AppLocalizations.of(context)!.copiedItemsToFolder(totalCopiedCount!, folderName),
+                  AppLocalizations.of(context)!.itemsCopied(totalCopiedCount!),
                 );
               } else {
                 showAppSnackbar(
@@ -380,7 +362,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
               context.read<FilesBloc>().add(CancelCopyMode());
               totalCopiedCount = null;
-              closePanel();
               modeNotifier.value = ExplorerMode.browsing;
               reload();
             }
@@ -403,15 +384,9 @@ class FileExplorerPageState extends State<FileExplorerPage> {
           backgroundColor: Colors.transparent,
           leading: ExplorerAppBarLeading(state: this),
           actions: [
-            BlocSelector<FilesBloc, FilesState, bool>(
-              selector: (state) => state.isCopyMode || state.isMoveMode,
-              builder: (context, isDestinationMode) {
-                return ExplorerAppBarActions(
-                  state: this,
-                  isDestinationMode: isDestinationMode,
-                );
-              },
-            ),
+            // Copied and cut items are pasted from the folder menu, so the
+            // app bar has no paste-destination mode.
+            ExplorerAppBarActions(state: this),
           ],
           title: BlocSelector<
             FilesBloc,
@@ -442,7 +417,9 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                         builder: (context, entities, _) {
                           return ExplorerBreadcrumbs(
                             isCopyMode: mode.isCopy,
-                            isMoveMode: mode.isMove,
+                            // No "Move N items" header: cut items are
+                            // pasted from the folder menu.
+                            isMoveMode: false,
                             copiedItemCount: mode.copiedItemCount,
                             movedItemCount: mode.movedItemCount,
 
@@ -473,7 +450,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
           children: [
             Column(
               children: [
-                const MechanixDivider(space: 1),
                 Expanded(
                   child: ExplorerListSection(
                     controller: controller,
@@ -485,48 +461,7 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                 ),
               ],
             ),
-            ValueListenableBuilder(
-              valueListenable: activePanelNotifier,
-              builder: (context, activePanel, _) {
-                if (activePanel == ExplorerBottomPanel.none) {
-                  return const SizedBox.shrink();
-                }
-
-                return Positioned.fill(
-                  child: GestureDetector(
-                    onTap: closePanel,
-                    child: Container(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.scrim.withValues(alpha: 0.54),
-                    ),
-                  ),
-                );
-              },
-            ),
           ],
-        ),
-
-        bottomNavigationBar: ValueListenableBuilder(
-          valueListenable: activePanelNotifier,
-          builder: (context, activePanel, _) {
-            return ValueListenableBuilder(
-              valueListenable: infoPathNotifier,
-              builder: (context, infoPath, _) {
-                return AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: BottomPanel(
-                    activePanel: activePanel,
-                    controller: controller,
-                    state: this,
-                    closePanel: closePanel,
-                    infoPath: infoPath,
-                    selectedItemPath: selectedItemPathNotifier.value,
-                  ),
-                );
-              },
-            );
-          },
         ),
       ),
     );
@@ -567,23 +502,13 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     controller.search('');
   }
 
-  void toggleBottomPanel(ExplorerBottomPanel panel) {
-    activePanelNotifier.value =
-        activePanelNotifier.value == panel ? ExplorerBottomPanel.none : panel;
-  }
-
-  void closePanel() {
-    activePanelNotifier.value = ExplorerBottomPanel.none;
-    infoPathNotifier.value = null;
-  }
-
+  /// Shows the details sheet of [path].
   void showInfo(String path) {
-    infoPathNotifier.value = path;
-    activePanelNotifier.value = ExplorerBottomPanel.info;
+    showFileDetailsSheet(context, path);
   }
 
   void showMultiselectActions() {
-    activePanelNotifier.value = ExplorerBottomPanel.selectMenu;
+    showMultiselectActionsSheet(context, controller: controller, state: this);
   }
 
   bool isSelected(String path) => selectedPathsNotifier.value.contains(path);
@@ -619,10 +544,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     selectedPathsNotifier.value = {};
     selectionModeNotifier.value = false;
     hasSelectionNotifier.value = false;
-
-    if (activePanelNotifier.value == ExplorerBottomPanel.selectMenu) {
-      closePanel();
-    }
   }
 
   void enableSelect() {
@@ -632,15 +553,10 @@ class FileExplorerPageState extends State<FileExplorerPage> {
   }
 
   void openMenu() {
-    final filesState = context.read<FilesBloc>().state;
-    final isDestinationMode = filesState.isCopyMode || filesState.isMoveMode;
-
     if (selectionModeNotifier.value) {
-      toggleBottomPanel(ExplorerBottomPanel.selectMenu);
-    } else if (isDestinationMode) {
-      toggleBottomPanel(ExplorerBottomPanel.pasteMenu);
+      showMultiselectActions();
     } else {
-      toggleBottomPanel(ExplorerBottomPanel.menu);
+      showFolderActionsSheet(context, controller: controller, state: this);
     }
   }
 
@@ -656,24 +572,116 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     setHasSelection(hasSelection);
   }
 
-  void handleCopy() {
-    modeNotifier.value = ExplorerMode.copying;
-    context.read<FilesBloc>().add(
-      StartCopyMode(selectedPathsNotifier.value.toList()),
-    );
+  /// Copies [items] (default: the selected items) to the clipboard.
+  void handleCopy([List<String>? items]) {
+    final paths = items ?? selectedPathsNotifier.value.toList();
+    if (paths.isEmpty) return;
 
+    context.read<FilesBloc>().add(StartCopyMode(paths));
     clearSelection();
-    Navigator.pop(context);
+    modeNotifier.value = ExplorerMode.browsing;
+    showAppSnackbar(
+      context,
+      AppLocalizations.of(context)!.readyToPaste(paths.length),
+    );
   }
 
-  void handleMove() {
-    modeNotifier.value = ExplorerMode.moving;
-    context.read<FilesBloc>().add(
-      StartMoveMode(selectedPathsNotifier.value.toList()),
+  /// Cuts [items] (default: the selected items): like Copy, they are
+  /// pasted from the folder menu (⋮ → Paste), but moved instead of copied.
+  void handleCut([List<String>? items]) {
+    final paths = items ?? selectedPathsNotifier.value.toList();
+    if (paths.isEmpty) return;
+
+    context.read<FilesBloc>().add(StartMoveMode(paths));
+    clearSelection();
+    modeNotifier.value = ExplorerMode.browsing;
+    showAppSnackbar(
+      context,
+      AppLocalizations.of(context)!.readyToPaste(paths.length),
     );
+  }
+
+  /// Moves the selected items into a new folder, named in the New folder sheet.
+  Future<void> handleNewFolderWithSelection() async {
+    final paths = selectedPathsNotifier.value.toList();
+    if (paths.isEmpty) return;
+
+    final bloc = context.read<FilesBloc>();
+    modeNotifier.value = ExplorerMode.moving;
+    bloc.add(StartMoveMode(paths));
+    await bloc.stream
+        .firstWhere((s) => s.isMoveMode)
+        .timeout(const Duration(seconds: 2), onTimeout: () => bloc.state);
+    clearSelection();
+    if (!mounted) return;
+
+    await handleCreateFolderWithItems();
+
+    // Dismissed: leave move mode again.
+    if (mounted && bloc.state.isMoveMode) {
+      bloc.add(CancelMoveMode());
+      modeNotifier.value = ExplorerMode.browsing;
+    }
+  }
+
+  /// Asks where to move [items] (default: the selected items) in the "Move to"
+  /// sheet, then moves them there.
+  Future<void> handleMoveWithPicker([List<String>? items]) async {
+    final paths = items ?? selectedPathsNotifier.value.toList();
+    if (paths.isEmpty) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final bloc = context.read<FilesBloc>();
+
+    final destination = await showFolderPickerSheet(
+      context,
+      title: l10n.moveTo,
+      items: paths,
+      showHiddenFiles: controller.showHiddenFiles,
+    );
+    if (destination == null || !mounted) return;
 
     clearSelection();
-    Navigator.pop(context);
+    modeNotifier.value = ExplorerMode.browsing;
+
+    totalMovedCount = paths.length;
+    final completer = Completer<void>();
+    bloc.add(
+      Move(
+        sourcePaths: paths,
+        destinationPath: destination,
+        completer: completer,
+      ),
+    );
+
+    // With conflicts the listener takes over and shows the result.
+    final outcome = await waitForPaste(bloc, completer);
+    if (!mounted || outcome == PasteOutcome.conflicts) return;
+    if (outcome == PasteOutcome.failed) {
+      // The error listener shows "Couldn't move the items".
+      totalMovedCount = null;
+      await controller.reload();
+      return;
+    }
+
+    totalMovedCount = null;
+    await controller.reload();
+    if (!mounted) return;
+    showMovedSnackbar(paths.length, destination);
+  }
+
+  /// "3 items moved to Documents", with VIEW opening [destination].
+  void showMovedSnackbar(int count, String destination) {
+    final l10n = AppLocalizations.of(context)!;
+    showAppSnackbar(
+      context,
+      l10n.itemsMovedTo(count, p.basename(destination)),
+      actionLabel: l10n.view.toUpperCase(),
+      onAction:
+          () => controller.openDirectory(
+            AppFileSystem.instance.directory(destination),
+          ),
+    );
   }
 
   void handleSingleItemMove(String moveFilepath) {
@@ -704,16 +712,9 @@ class FileExplorerPageState extends State<FileExplorerPage> {
       return;
     }
 
-    // Create folder
-    var folderName = await createFolder();
-
-    final renamedPath = await showRenameSheet(initialName: folderName);
-
-    if (renamedPath == null || renamedPath.isEmpty) {
-      return;
-    }
-
-    final folderPath = p.join(currentPath, renamedPath);
+    // Ask for a name and create the folder
+    final folderPath = await showNewFolderSheet();
+    if (folderPath == null || !mounted) return;
 
     final previousPath = controller.getCurrentPath;
 
@@ -722,6 +723,8 @@ class FileExplorerPageState extends State<FileExplorerPage> {
       AppFileSystem.instance.directory(folderPath),
     );
 
+    if (!mounted) return;
+
     // Paste inside it
     await PasteHandler.handlePaste(
       context: context,
@@ -729,6 +732,8 @@ class FileExplorerPageState extends State<FileExplorerPage> {
       controller: controller,
       reload: reload,
       moveFilepath: moveFilepath,
+      // "3 items moved to <new folder>" with VIEW, as in Move to.
+      onMoved: (count) => showMovedSnackbar(count, folderPath),
     );
 
     // Restore previous location
@@ -749,153 +754,114 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     modeNotifier.value = ExplorerMode.browsing;
   }
 
-  Future<String> createFolder() async {
-    final bloc = context.read<FilesBloc>();
-    final path = controller.getCurrentPath;
+  /// Asks for a name and creates the folder in the current folder.
+  Future<String?> showNewFolderSheet() async {
+    final dir = controller.getCurrentPath;
+    final suggested = await generateUniqueFolderName(context, dir);
+    if (!mounted) return null;
 
-    final folderName = await generateUniqueFolderName(context, path);
+    final l10n = AppLocalizations.of(context)!;
+    final repository = context.read<FileRepository>();
 
-    bloc.add(
-      CreateFolder(path: path, folderName: folderName, controller: controller),
-    );
-
-    return folderName;
-  }
-
-  Future<String?> showRenameSheet({required String initialName}) async {
-    final controllerText = TextEditingController(text: initialName);
-
-    final oldPath = p.join(controller.getCurrentPath, initialName);
-    controller.markNewFolder(oldPath);
-
-    return MechanixBottomSheet.showModal<String>(
-      context: context,
-      isDismissible: false,
-      enableDrag: false,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setState) {
-            final l10n = AppLocalizations.of(ctx)!;
-            final theme = Theme.of(ctx);
-            final colorScheme = theme.colorScheme;
-            final isEmpty = controllerText.text.trim().isEmpty;
-
-            return SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    /// header
-                    Row(
-                      children: [
-                        Expanded(
-                          child: EllipsizedText(
-                            l10n.renameItem(initialName),
-                            type: EllipsisType.middle,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                        MechanixIconButton.standard(
-                          type: IconButtonType.rounded,
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            controller.clearLiveRename();
-                            controller.clearNewFolder();
-                            Navigator.pop(ctx);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-                      child: MechanixTextField.outlined(
-                        key: const ValueKey('rename_field'),
-                        controller: controllerText,
-                        focusNode: _focusNode,
-                        autofocus: false,
-                        hintText: l10n.enterName,
-                        errorText: isEmpty ? l10n.nameCannotBeEmpty : null,
-                        textInputAction: TextInputAction.done,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                        ),
-                        suffixIcon: MechanixIconButton.standard(
-                          type: IconButtonType.rounded,
-                          icon: const ImageIcon(AssetImage(FileIcons.clear)),
-                          onPressed: () {
-                            controllerText.clear();
-                            setState(() {});
-                            controller.setLiveRename(oldPath, '');
-                          },
-                        ),
-                        onChanged: (v) {
-                          setState(() {});
-                          controller.setLiveRename(oldPath, v);
-                        },
-                        onSubmitted: (_) {
-                          _submitRename(
-                            ctx,
-                            oldPath,
-                            controllerText.text.trim(),
-                            initialName,
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
+    final name = await showNameSheet(
+      context,
+      title: l10n.newFolder,
+      initialName: suggested,
+      showBack: true,
+      showClear: true,
+      fieldKey: const ValueKey('new_folder_field'),
+      validate: (name) => _invalidNameError(l10n, name),
+      onSave: (name) async {
+        final error = await _nameError(l10n, dir, name);
+        if (error != null) return error;
+        try {
+          await repository.createFolder(dir, name);
+          return null;
+        } catch (_) {
+          return l10n.createFolderFailed;
+        }
       },
     );
+    if (name == null) return null;
+
+    await controller.reload();
+    return p.join(dir, name);
   }
 
-  Future<void> _submitRename(
-    BuildContext ctx,
-    String oldPath,
-    String newName,
-    String initialName,
-  ) async {
-    if (newName.isEmpty) return;
+  /// Asks for a new name for [initialName] in the current folder and renames
+  /// it.
+  Future<String?> showRenameSheet({required String initialName}) async {
+    final dir = controller.getCurrentPath;
+    final oldPath = p.join(dir, initialName);
+    final l10n = AppLocalizations.of(context)!;
+    final bloc = context.read<FilesBloc>();
+    final isDir = AppFileSystem.instance.isDirectorySync(oldPath);
 
-    // If unchanged, just close sheet and return current path
-    if (newName == initialName.trim()) {
-      controller.clearLiveRename();
-      controller.clearNewFolder();
+    // Highlights the item while it is being renamed.
+    controller.markNewFolder(oldPath);
 
-      Navigator.pop(ctx, newName);
-      return;
-    }
-
-    final newPath = p.join(p.dirname(oldPath), newName);
-
-    final exists =
-        await AppFileSystem.instance.file(newPath).exists() ||
-        await AppFileSystem.instance.directory(newPath).exists();
-
-    if (exists) {
-      if (!ctx.mounted) return;
-      showAppSnackbar(ctx, AppLocalizations.of(ctx)!.itemAlreadyExists);
-      return;
-    }
-
-    ctx.read<FilesBloc>().add(
-      Rename(oldPath: oldPath, newName: newName, controller: controller),
+    final newName = await showNameSheet(
+      context,
+      title: l10n.rename,
+      initialName: initialName,
+      showBack: true,
+      showClear: true,
+      selectBaseName: !isDir,
+      fieldKey: const ValueKey('rename_field'),
+      validate: (name) => _invalidNameError(l10n, name),
+      onChanged: (value) => controller.setLiveRename(oldPath, value),
+      onSave: (name) async {
+        if (name == initialName) return null;
+        return _nameError(l10n, dir, name);
+      },
     );
 
     controller.clearLiveRename();
     controller.clearNewFolder();
 
-    Navigator.pop(ctx, newPath);
+    if (newName == null || newName == initialName) return newName;
+
+    bloc.add(
+      Rename(oldPath: oldPath, newName: newName, controller: controller),
+    );
+
+    if (mounted) {
+      showAppSnackbar(
+        context,
+        l10n.renamed,
+        actionLabel: l10n.undo.toUpperCase(),
+        onAction:
+            () => _undoRename(bloc, l10n, p.join(dir, newName), initialName),
+      );
+    }
+    return newName;
   }
+
+  /// Renames [path] back to [originalName], unless that name was taken
+  /// in the meantime.
+  Future<void> _undoRename(
+    FilesBloc bloc,
+    AppLocalizations l10n,
+    String path,
+    String originalName,
+  ) async {
+    final error = await _nameError(l10n, p.dirname(path), originalName);
+    if (error != null) {
+      if (mounted) showAppSnackbar(context, error);
+      return;
+    }
+    bloc.add(
+      Rename(oldPath: path, newName: originalName, controller: controller),
+    );
+  }
+
+  /// Why [name] can't be used in [dir], or null if it can.
+  Future<String?> _nameError(AppLocalizations l10n, String dir, String name) =>
+      nameErrorIn(l10n, dir, name);
+
+  /// Why [name] isn't a valid file name, or null if it is.
+  String? _invalidNameError(AppLocalizations l10n, String name) =>
+      invalidNameError(l10n, name);
 
   void toggleHiddenFiles() {
     controller.toggleShowHiddenFiles();
@@ -910,15 +876,29 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
     final confirmed = await showMoveToTrashConfirmationSheet(
       context: context,
-      itemCount: paths.length,
+      paths: paths,
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     final completer = Completer<void>();
     context.read<TrashBloc>().add(MoveToTrash(paths, completer: completer));
 
     clearSelection();
     await completer.future;
     await controller.reload();
+    if (!mounted) return;
+
+    // "Moved to trash" with OPEN TRASH, as in the design.
+    final l10n = AppLocalizations.of(context)!;
+    showAppSnackbar(
+      context,
+      l10n.itemsMovedToTrash(paths.length),
+      actionLabel: l10n.openTrash.toUpperCase(),
+      onAction:
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const TrashPage()),
+          ),
+    );
   }
 }

@@ -1,20 +1,11 @@
-import 'package:hive/hive.dart';
+/// User settings stored in shared preferences.
+class AppSettings {
+  final bool showHiddenFiles;
 
-part 'app_settings.g.dart';
-
-const String appSettingsTable = "appSettingsTable";
-
-@HiveType(typeId: 0)
-class AppSettings extends HiveObject {
-  @HiveField(0)
-  bool showHiddenFiles;
-
-  AppSettings({required this.showHiddenFiles});
+  const AppSettings({required this.showHiddenFiles});
 
   @override
-  String toString() {
-    return 'AppSettings(showHiddenFiles: $showHiddenFiles)';
-  }
+  String toString() => 'AppSettings(showHiddenFiles: $showHiddenFiles)';
 
   AppSettings copyWith({bool? showHiddenFiles}) {
     return AppSettings(

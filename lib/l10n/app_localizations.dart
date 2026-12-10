@@ -199,7 +199,7 @@ abstract class AppLocalizations {
   /// No description provided for @newFolder.
   ///
   /// In en, this message translates to:
-  /// **'New Folder'**
+  /// **'New folder'**
   String get newFolder;
 
   /// No description provided for @hideFiles.
@@ -225,6 +225,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Size'**
   String get size;
+
+  /// No description provided for @calculating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating…'**
+  String get calculating;
 
   /// No description provided for @modified.
   ///
@@ -274,11 +280,29 @@ abstract class AppLocalizations {
   /// **'This folder is empty'**
   String get emptyFolderMessage;
 
+  /// No description provided for @emptyFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or create files here'**
+  String get emptyFolderHint;
+
   /// No description provided for @selectAll.
   ///
   /// In en, this message translates to:
   /// **'Select all'**
   String get selectAll;
+
+  /// No description provided for @itemsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item selected} other{{count} items selected}}'**
+  String itemsSelected(int count);
+
+  /// No description provided for @newFolderWithItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{New folder with 1 item} other{New folder with {count} items}}'**
+  String newFolderWithItems(int count);
 
   /// No description provided for @copyTo.
   ///
@@ -292,11 +316,71 @@ abstract class AppLocalizations {
   /// **'Move to'**
   String get moveTo;
 
+  /// No description provided for @openWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with'**
+  String get openWith;
+
+  /// No description provided for @cannotOpenFile.
+  ///
+  /// In en, this message translates to:
+  /// **'No app can open this file'**
+  String get cannotOpenFile;
+
+  /// No description provided for @copyingItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Copying 1 item · {percent}%} other{Copying {count} items · {percent}%}}'**
+  String copyingItems(int count, int percent);
+
+  /// No description provided for @copyCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy cancelled'**
+  String get copyCancelled;
+
+  /// No description provided for @readyToPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item ready to paste} other{{count} items ready to paste}}'**
+  String readyToPaste(int count);
+
+  /// No description provided for @pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get pictures;
+
+  /// No description provided for @view.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get view;
+
+  /// No description provided for @itemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String itemCount(int count);
+
+  /// No description provided for @itemsMovedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item moved to {folder}} other{{count} items moved to {folder}}}'**
+  String itemsMovedTo(int count, String folder);
+
   /// No description provided for @copy.
   ///
   /// In en, this message translates to:
   /// **'Copy'**
   String get copy;
+
+  /// No description provided for @cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get cut;
 
   /// No description provided for @move.
   ///
@@ -307,7 +391,7 @@ abstract class AppLocalizations {
   /// No description provided for @moveToTrash.
   ///
   /// In en, this message translates to:
-  /// **'Move to Trash'**
+  /// **'Move to trash'**
   String get moveToTrash;
 
   /// No description provided for @newFolderWithSingleItem.
@@ -319,7 +403,7 @@ abstract class AppLocalizations {
   /// No description provided for @paste.
   ///
   /// In en, this message translates to:
-  /// **'Paste here'**
+  /// **'Paste'**
   String get paste;
 
   /// No description provided for @cancel.
@@ -340,6 +424,30 @@ abstract class AppLocalizations {
   /// **'Skip'**
   String get skip;
 
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueLabel;
+
+  /// No description provided for @fileAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'‘{name}’ already exists'**
+  String fileAlreadyExists(String name);
+
+  /// No description provided for @applyToAllFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Apply to 1 file} other{Apply to all {count} files}}'**
+  String applyToAllFiles(int count);
+
   /// No description provided for @skipAll.
   ///
   /// In en, this message translates to:
@@ -352,6 +460,12 @@ abstract class AppLocalizations {
   /// **'You cannot move a file over itself'**
   String get cannotMoveFileOverItself;
 
+  /// No description provided for @cannotCopyIntoItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t copy a folder into itself'**
+  String get cannotCopyIntoItself;
+
   /// No description provided for @moveItems.
   ///
   /// In en, this message translates to:
@@ -363,12 +477,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Copy 1 item} other{Copy {count} items}}'**
   String copyItems(int count);
-
-  /// No description provided for @pasteInNewFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{New folder with \'1 item\'} other{New folder with \'{count} items\'}}'**
-  String pasteInNewFolder(int count);
 
   /// No description provided for @trash.
   ///
@@ -387,6 +495,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move selected items to Trash?'**
   String get moveItemsToTrashConfirmation;
+
+  /// No description provided for @moveNamedItemToTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Move “{name}” to trash?'**
+  String moveNamedItemToTrash(String name);
+
+  /// No description provided for @moveCountItemsToTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {count} items to trash?'**
+  String moveCountItemsToTrash(int count);
+
+  /// No description provided for @itemsMovedToTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Moved to trash} other{{count} items moved to trash}}'**
+  String itemsMovedToTrash(int count);
+
+  /// No description provided for @openTrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Open trash'**
+  String get openTrash;
 
   /// No description provided for @enterPdfPassword.
   ///
@@ -439,7 +571,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectedItems.
   ///
   /// In en, this message translates to:
-  /// **'{count} Selected'**
+  /// **'{count} selected'**
   String selectedItems(int count);
 
   /// No description provided for @copyMoveSingleItem.
@@ -490,6 +622,54 @@ abstract class AppLocalizations {
   /// **'An item with this name already exists'**
   String get itemAlreadyExists;
 
+  /// No description provided for @invalidName.
+  ///
+  /// In en, this message translates to:
+  /// **'This name isn\'t allowed'**
+  String get invalidName;
+
+  /// No description provided for @invalidCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t use / \\ : * ? \" < > |'**
+  String get invalidCharacters;
+
+  /// No description provided for @nameAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Name already exists'**
+  String get nameAlreadyExists;
+
+  /// No description provided for @createFolderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the folder'**
+  String get createFolderFailed;
+
+  /// No description provided for @copyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t copy the items'**
+  String get copyFailed;
+
+  /// No description provided for @moveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move the items'**
+  String get moveFailed;
+
+  /// No description provided for @renamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed'**
+  String get renamed;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
   /// No description provided for @renameItem.
   ///
   /// In en, this message translates to:
@@ -519,6 +699,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No items were moved'**
   String get noItemsMoved;
+
+  /// No description provided for @itemsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item copied} other{{count} items copied}}'**
+  String itemsCopied(int count);
+
+  /// No description provided for @itemsMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item moved} other{{count} items moved}}'**
+  String itemsMoved(int count);
 
   /// No description provided for @copiedItemsToFolder.
   ///
@@ -573,6 +765,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t eject {name}'**
   String ejectFailed(String name);
+
+  /// No description provided for @created.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get created;
+
+  /// No description provided for @location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get location;
+
+  /// No description provided for @permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get permissions;
+
+  /// No description provided for @folderType.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get folderType;
+
+  /// No description provided for @plainFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get plainFileType;
+
+  /// No description provided for @readAndWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Read & write'**
+  String get readAndWrite;
+
+  /// No description provided for @readOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get readOnly;
+
+  /// No description provided for @writeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Write only'**
+  String get writeOnly;
+
+  /// No description provided for @noAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access'**
+  String get noAccess;
+
+  /// No description provided for @imageFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} image'**
+  String imageFileType(String type);
+
+  /// No description provided for @audioFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} audio'**
+  String audioFileType(String type);
+
+  /// No description provided for @videoFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} video'**
+  String videoFileType(String type);
+
+  /// No description provided for @spreadsheetFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} spreadsheet'**
+  String spreadsheetFileType(String type);
+
+  /// No description provided for @archiveFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} archive'**
+  String archiveFileType(String type);
+
+  /// No description provided for @documentFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} document'**
+  String documentFileType(String type);
+
+  /// No description provided for @otherFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} file'**
+  String otherFileType(String type);
 }
 
 class _AppLocalizationsDelegate

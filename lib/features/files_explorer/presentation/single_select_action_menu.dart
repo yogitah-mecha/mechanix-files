@@ -1,16 +1,23 @@
+import 'dart:ui';
+
 import 'package:ellipsized_text/ellipsized_text.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
-import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
-import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
+import 'package:mechanix_files/core/services/open_with_service.dart';
+import 'package:mechanix_files/core/utils/app_file_system.dart';
+import 'package:mechanix_files/core/utils/commons.dart' as utils;
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/commons.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
 
+/// Menu for one long-pressed item: a header with its name, date and size,
+/// then Copy, Cut, New folder with this item, Move to · Open with (files) ·
+/// Rename, Info, Move to trash.
 class SingleSelectActionsMenu extends StatelessWidget {
   final String path;
   final FileManagerController controller;
@@ -35,119 +42,195 @@ class SingleSelectActionsMenu extends StatelessWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final fs = AppFileSystem.instance;
+    final isFile = fs.isFileSync(path);
+    final close = closeSingleSelectActionsSheet;
+
+    // "16 Mar 2026 · 2.4 MB" (no size for folders).
+    String subtitle = '';
+    try {
+      final stat = fs.statSync(path);
+      final date = utils.formatModifiedTime(context, stat.modified);
+      subtitle =
+          isFile ? '$date · ${utils.formatBytesDecimal(stat.size)}' : date;
+    } catch (_) {
+      // Unreadable: no subtitle.
+    }
+
+    Widget item({
+      required Widget icon,
+      required String label,
+      required VoidCallback onTap,
+      Key? key,
+    }) {
+      return MechanixListTile(
+        key: key,
+        leadingWidgets: [icon],
+        label: Text(label, style: theme.textTheme.titleMedium),
+        gap: 12,
+        onTap: onTap,
+      );
+    }
+
+    ImageIcon asset(String name) => ImageIcon(AssetImage(name), size: 24);
+
+    Widget divider() =>
+        MechanixDivider(space: 1, thickness: 1, color: colorScheme.outline);
 
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          /// Header: icon, name, date · size
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Row(
               children: [
                 ImageIcon(
                   AssetImage(fileItem.iconPath),
-                  size: 20,
-                  color: colorScheme.onSurfaceVariant,
+                  size: 24,
+                  color: colorScheme.onSurface,
                 ),
-
-                const SizedBox(width: 10),
-
+                const SizedBox(width: 12),
                 Expanded(
-                  child: EllipsizedText(
-                    fileItem.name,
-                    type: EllipsisType.middle,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      EllipsizedText(
+                        fileItem.name,
+                        type: EllipsisType.middle,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      if (subtitle.isNotEmpty)
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-
-                MechanixIconButton.standard(
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    closeSingleSelectActionsSheet();
-                    state.selectedPathsNotifier.value = {};
-                  },
                 ),
               ],
             ),
           ),
 
-          const MechanixDivider(),
+          divider(),
 
-          MechanixListTile(
-            leadingWidgets: const [
-              ImageIcon(AssetImage(FileIcons.copy), size: 24),
-            ],
-            labelText: AppLocalizations.of(context)!.copyTo,
-            onTap: () {
-              closeSingleSelectActionsSheet();
-              state.handleCopy();
-              state.selectedPathsNotifier.value = {};
-            },
-          ),
+          // The items scroll when the sheet is shorter than the menu; the
+          // header stays in place.
+          Flexible(
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                  /// Copy, Cut, New folder with this item, Move to
+                  item(
+                    icon: asset(FileIcons.copy),
+                    label: l10n.copy,
+                    onTap: () {
+                      close();
+                      state.handleCopy([path]);
+                    },
+                  ),
+                  item(
+                    key: const ValueKey('single_select_cut'),
+                    icon: const Icon(Icons.content_cut, size: 24),
+                    label: l10n.cut,
+                    onTap: () {
+                      close();
+                      state.handleCut([path]);
+                    },
+                  ),
+                  item(
+                    icon: asset(FileIcons.createFolder),
+                    label: l10n.newFolderWithSingleItem,
+                    onTap: () {
+                      close();
+                      state.handleCreateFolderWithItems(path);
+                    },
+                  ),
+                  item(
+                    icon: asset(FileIcons.move),
+                    label: l10n.moveTo,
+                    onTap: () {
+                      close();
+                      state.handleMoveWithPicker([path]);
+                    },
+                  ),
 
-          MechanixListTile(
-            leadingWidgets: const [
-              ImageIcon(AssetImage(FileIcons.move), size: 24),
-            ],
-            labelText: AppLocalizations.of(context)!.moveTo,
-            onTap: () {
-              closeSingleSelectActionsSheet();
-              state.handleMove();
-              state.selectedPathsNotifier.value = {};
-            },
-          ),
+                  /// Open with (files only): the portal's app chooser over D-Bus.
+                  if (isFile) ...[
+                    divider(),
+                    item(
+                      key: const ValueKey('single_select_open_with'),
+                      icon: const Icon(Icons.open_in_new, size: 24),
+                      label: l10n.openWith,
+                      onTap: () async {
+                        close();
+                        final result = await OpenWithService.openWith(path);
+                        if (result != OpenWithResult.failed || !state.mounted) return;
 
-          MechanixListTile(
-            leadingWidgets: const [
-              ImageIcon(AssetImage(FileIcons.rename), size: 24),
-            ],
-            labelText: AppLocalizations.of(context)!.rename,
-            onTap: () {
-              closeSingleSelectActionsSheet();
-              state.showRenameSheet(initialName: fileItem.name);
-              state.selectedPathsNotifier.value = {};
-            },
-          ),
+                        // No other app: use the app's own preview when it has one.
+                        if (hasInAppPreview(path)) {
+                          handleFileTap(
+                            state.context,
+                            fs.file(path),
+                            path,
+                            false,
+                            state,
+                            controller,
+                            tryDefaultApp: false,
+                          );
+                        } else {
+                          showAppSnackbar(state.context, l10n.cannotOpenFile);
+                        }
+                      },
+                    ),
+                  ],
 
-          MechanixListTile(
-            leadingWidgets: const [
-              ImageIcon(AssetImage(FileIcons.createFolder), size: 24),
-            ],
-            labelText: AppLocalizations.of(context)!.newFolderWithSingleItem,
-            onTap: () {
-              closeSingleSelectActionsSheet();
-              state.handleCreateFolderWithItems(path);
-              state.selectedPathsNotifier.value = {};
-            },
-          ),
+                  divider(),
 
-          MechanixListTile(
-            leadingWidgets: const [
-              ImageIcon(AssetImage(FileIcons.info), size: 24),
-            ],
-            labelText: AppLocalizations.of(context)!.fileInfo,
-            onTap: () {
-              closeSingleSelectActionsSheet();
-              context.read<FilesBloc>().add(FetchFileDetails(path));
-              state.showInfo(path);
-              state.selectedPathsNotifier.value = {};
-            },
-          ),
-
-          MechanixListTile(
-            leadingWidgets: const [
-              ImageIcon(AssetImage(FileIcons.delete), size: 24),
-            ],
-            labelText: AppLocalizations.of(context)!.moveToTrash,
-            onTap: () {
-              closeSingleSelectActionsSheet();
-              state.handleMoveToTrash();
-              state.selectedPathsNotifier.value = {};
-            },
-            enabled: state.selectedPathsNotifier.value.isNotEmpty,
+                  /// Rename, Info, Move to trash
+                  item(
+                    icon: asset(FileIcons.rename),
+                    label: l10n.rename,
+                    onTap: () {
+                      close();
+                      state.showRenameSheet(initialName: fileItem.name);
+                    },
+                  ),
+                  item(
+                    icon: asset(FileIcons.info),
+                    label: l10n.fileInfo,
+                    onTap: () {
+                      close();
+                      state.showInfo(path);
+                    },
+                  ),
+                  item(
+                    icon: asset(FileIcons.delete),
+                    label: l10n.moveToTrash,
+                    onTap: () {
+                      close();
+                      state.handleMoveToTrash();
+                    },
+                  ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -155,6 +238,7 @@ class SingleSelectActionsMenu extends StatelessWidget {
   }
 }
 
+/// Opens the menu for [path].
 void showSingleSelectActionsSheet(
   BuildContext context, {
   required String path,
@@ -166,17 +250,18 @@ void showSingleSelectActionsSheet(
   MechanixBottomSheet.showModal<void>(
     context: context,
     useRootNavigator: true,
-    isDismissible: false,
-    enableDrag: false,
-    builder: (_) {
+    showDragHandle: true,
+    builder: (sheetContext) {
       return SingleSelectActionsMenu(
         path: path,
         controller: controller,
         state: state,
-        closeSingleSelectActionsSheet: () {
-          Navigator.pop(context);
-        },
+        closeSingleSelectActionsSheet: () => Navigator.pop(sheetContext),
       );
     },
-  );
+  ).whenComplete(() {
+    if (state.mounted && !state.selectionModeNotifier.value) {
+      state.selectedPathsNotifier.value = {};
+    }
+  });
 }

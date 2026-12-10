@@ -12,6 +12,7 @@ import 'package:mechanix_files/features/files_home/presentation/files_home.dart'
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:file/memory.dart';
 import 'package:widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +37,7 @@ void main() {
       fs.directory(AppPaths.documentsDir).createSync(recursive: true);
       fs.directory(AppPaths.trashDir).createSync(recursive: true);
       AppFileSystem.instance = fs;
+      SharedPreferences.setMockInitialValues({});
     });
 
     testWidgets('Verify locations home screen and navigate to all sections', (

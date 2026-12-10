@@ -16,6 +16,7 @@ import 'package:file/memory.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/main.dart' as app;
 import 'package:widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -63,6 +64,8 @@ void main() {
       fs.file('${AppPaths.documentsDir}/test.mp4').createSync(recursive: true);
 
       AppFileSystem.instance = fs;
+
+      SharedPreferences.setMockInitialValues({});
     });
 
     testWidgets(

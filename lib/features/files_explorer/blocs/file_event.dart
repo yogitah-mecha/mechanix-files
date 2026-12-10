@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/conflict_resolution_strategy.dart';
+import 'package:mechanix_files/features/files_explorer/data/models/copy_progress.dart';
 
 abstract class FilesEvent extends Equatable {
   @override
@@ -41,11 +42,15 @@ class Copy extends FilesEvent {
   final FileManagerController? controller;
   final Completer<void>? completer;
 
+  /// Reports progress and lets the copy be cancelled.
+  final CopyProgress? progress;
+
   Copy({
     required this.sourcePaths,
     required this.destinationPath,
     required this.controller,
     this.completer,
+    this.progress,
   });
 }
 

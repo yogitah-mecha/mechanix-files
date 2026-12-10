@@ -121,7 +121,15 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
           nonConflicts,
           event.destinationPath,
           strategy: ConflictResolutionStrategy.replace,
+          progress: event.progress,
         );
+      }
+
+      // Cancelled: stop here, without asking about conflicts.
+      if (event.progress?.isCancelled ?? false) {
+        event.completer?.complete();
+        emit(state.copyWith(loading: false, copiedPaths: []));
+        return;
       }
 
       // Then: handle conflicts
@@ -152,18 +160,19 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
     try {
       emit(state.copyWith(loading: true, error: null));
 
-      final resolvedPath = event.sourcePaths.first;
+      // One conflict, or several with "Apply to all".
+      final resolvedPaths = event.sourcePaths;
 
       await fileRepository.copyEntities(
-        [resolvedPath],
+        resolvedPaths,
         event.destinationPath,
         strategy: event.strategy,
       );
 
       final remainingConflicts = List<String>.from(state.conflictingPaths)
-        ..remove(resolvedPath);
+        ..removeWhere(resolvedPaths.contains);
       final remainingCopied = List<String>.from(state.copiedPaths)
-        ..remove(resolvedPath);
+        ..removeWhere(resolvedPaths.contains);
 
       if (remainingConflicts.isNotEmpty) {
         emit(
@@ -188,14 +197,10 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
         );
       }
     } catch (e) {
-      final remainingConflicts = List<String>.from(state.conflictingPaths);
-      if (remainingConflicts.isNotEmpty) {
-        remainingConflicts.remove(event.sourcePaths.first);
-      }
-      final remainingCopied = List<String>.from(state.copiedPaths);
-      if (remainingCopied.isNotEmpty) {
-        remainingCopied.remove(event.sourcePaths.first);
-      }
+      final remainingConflicts = List<String>.from(state.conflictingPaths)
+        ..removeWhere(event.sourcePaths.contains);
+      final remainingCopied = List<String>.from(state.copiedPaths)
+        ..removeWhere(event.sourcePaths.contains);
       emit(
         state.copyWith(
           error: 'Failed to copy: $e',

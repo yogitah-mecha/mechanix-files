@@ -46,7 +46,9 @@ class FilesState extends Equatable {
   FilesState copyWith({
     bool? loading,
     List<FileSystemEntity>? fileSystemList,
-    String? error,
+
+    /// Pass null to clear the error; leave out to keep it.
+    Object? error = _keepError,
 
     bool? isCopyMode,
     List<String>? copiedPaths,
@@ -66,7 +68,7 @@ class FilesState extends Equatable {
     return FilesState(
       loading: loading ?? this.loading,
       fileSystemList: fileSystemList ?? this.fileSystemList,
-      error: error ?? this.error,
+      error: identical(error, _keepError) ? this.error : error as String?,
       isCopyMode: isCopyMode ?? this.isCopyMode,
       copiedPaths: copiedPaths ?? this.copiedPaths,
       isMoveMode: isMoveMode ?? this.isMoveMode,
@@ -101,4 +103,11 @@ class FilesState extends Equatable {
     isAscending,
     showHiddenFiles,
   ];
+}
+
+/// Default for [FilesState.copyWith]'s error, so `error: null` clears it.
+const _keepError = _KeepError();
+
+class _KeepError {
+  const _KeepError();
 }

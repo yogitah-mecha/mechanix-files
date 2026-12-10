@@ -4,6 +4,7 @@ import 'package:mechanix_files/core/constants/app_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/conflict_resolution_strategy.dart';
+import 'package:mechanix_files/features/files_explorer/data/models/copy_progress.dart';
 import 'package:mechanix_files/features/files_explorer/data/repositories/file_repository.dart';
 import 'package:path/path.dart' as p;
 
@@ -67,17 +68,37 @@ class FileRepositoryImpl implements FileRepository {
     List<String> sourcePaths,
     String destinationPath, {
     ConflictResolutionStrategy strategy = ConflictResolutionStrategy.replace,
+    CopyProgress? progress,
   }) async {
+    // Items that will really be copied: not onto themselves, and not
+    // over an existing name when skipping.
+    final toCopy = <String>[];
     for (final srcPath in sourcePaths) {
-      final name = p.basename(srcPath);
-      final destPath = p.join(destinationPath, name);
+      final destPath = p.join(destinationPath, p.basename(srcPath));
 
-      // Skip if the source and destination paths are the same.
-      // This can happen when the user attempts to copy an item
-      // into the directory where it already exists.
-      if (p.normalize(srcPath) == p.normalize(destPath)) {
+      // Copying into the folder the item is already in.
+      if (p.normalize(srcPath) == p.normalize(destPath)) continue;
+
+      if (strategy == ConflictResolutionStrategy.skip &&
+          (await _fs.file(destPath).exists() ||
+              await _fs.directory(destPath).exists())) {
         continue;
       }
+      toCopy.add(srcPath);
+    }
+
+    // Bytes to copy, for the progress percentage.
+    final total = progress == null ? 0 : await _totalBytes(toCopy);
+    var done = 0;
+    void advance(int bytes) {
+      done += bytes;
+      progress?.report(done, total);
+    }
+
+    for (final srcPath in toCopy) {
+      if (progress?.isCancelled ?? false) return;
+      final name = p.basename(srcPath);
+      final destPath = p.join(destinationPath, name);
 
       final type = _fs.file(srcPath).statSync().type;
 
@@ -86,9 +107,7 @@ class FileRepositoryImpl implements FileRepository {
           await _fs.directory(destPath).exists();
 
       if (exists) {
-        if (strategy == ConflictResolutionStrategy.skip) {
-          continue; // Skip copying this one
-        } else if (strategy == ConflictResolutionStrategy.replace) {
+        if (strategy == ConflictResolutionStrategy.replace) {
           // Delete existing before overwriting
           await _fs.directory(destPath).exists()
               ? await _fs.directory(destPath).delete(recursive: true)
@@ -97,29 +116,104 @@ class FileRepositoryImpl implements FileRepository {
       }
 
       if (type == FileSystemEntityType.file) {
-        await _fs.file(srcPath).copy(destPath);
+        await _copyFile(_fs.file(srcPath), destPath, progress, advance);
       } else if (type == FileSystemEntityType.directory) {
-        await _copyDirectory(_fs.directory(srcPath), _fs.directory(destPath));
+        await _copyDirectory(
+          _fs.directory(srcPath),
+          _fs.directory(destPath),
+          progress,
+          advance,
+        );
       } else {
         AppLogger.e('Unknown or unsupported entity: $srcPath');
       }
     }
+    if (!(progress?.isCancelled ?? true)) progress?.report(total, total);
   }
 
-  Future<void> _copyDirectory(Directory source, Directory destination) async {
+  Future<void> _copyDirectory(
+    Directory source,
+    Directory destination, [
+    CopyProgress? progress,
+    void Function(int bytes)? advance,
+  ]) async {
     if (!destination.existsSync()) {
       destination.createSync(recursive: true);
     }
 
     await for (var entity in source.list(recursive: false)) {
+      if (progress?.isCancelled ?? false) return;
       final newPath = p.join(destination.path, p.basename(entity.path));
 
       if (entity is File) {
-        await entity.copy(newPath);
+        await _copyFile(entity, newPath, progress, advance);
       } else if (entity is Directory) {
-        await _copyDirectory(entity, _fs.directory(newPath));
+        await _copyDirectory(entity, _fs.directory(newPath), progress, advance);
       }
     }
+  }
+
+  /// Copies one file.
+  Future<void> _copyFile(
+    File source,
+    String destPath,
+    CopyProgress? progress,
+    void Function(int bytes)? advance,
+  ) async {
+    if (progress == null) {
+      await source.copy(destPath);
+      return;
+    }
+
+    final sink = _fs.file(destPath).openWrite();
+    var cancelled = false;
+    try {
+      await for (final chunk in source.openRead()) {
+        if (progress.isCancelled) {
+          cancelled = true;
+          break;
+        }
+        sink.add(chunk);
+        advance?.call(chunk.length);
+      }
+    } finally {
+      await sink.close();
+    }
+
+    if (cancelled) {
+      try {
+        await _fs.file(destPath).delete();
+      } catch (_) {
+        // Already gone.
+      }
+    }
+  }
+
+  /// Total size of the files in [paths], counting folders' contents.
+  Future<int> _totalBytes(List<String> paths) async {
+    var total = 0;
+    for (final path in paths) {
+      try {
+        final type = _fs.typeSync(path, followLinks: false);
+        if (type == FileSystemEntityType.file) {
+          total += _fs.file(path).lengthSync();
+        } else if (type == FileSystemEntityType.directory) {
+          await for (final entity in _fs
+              .directory(path)
+              .list(recursive: true, followLinks: false)
+              .handleError((_) {})) {
+            if (entity is File) {
+              try {
+                total += await entity.length();
+              } catch (_) {}
+            }
+          }
+        }
+      } catch (_) {
+        // Unreadable: not counted.
+      }
+    }
+    return total;
   }
 
   @override
@@ -133,8 +227,6 @@ class FileRepositoryImpl implements FileRepository {
       final newPath = p.join(destinationPath, name);
 
       // Skip if the source and destination paths are the same.
-      // Moving an item onto itself is a no-op and would otherwise
-      // result in an invalid move operation.
       if (p.normalize(path) == p.normalize(newPath)) {
         continue;
       }

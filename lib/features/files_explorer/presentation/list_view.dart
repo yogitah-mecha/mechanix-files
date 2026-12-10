@@ -46,17 +46,34 @@ class ExplorerListSection extends StatelessWidget {
               valueListenable: controller.paginatedEntities,
               builder: (context, entities, _) {
                 if (entities.isEmpty) {
-                  // Show message if folder is empty
+                  final l10n = AppLocalizations.of(context)!;
+
+                  // No search results, or an empty folder with a hint.
                   return Center(
-                    child: Text(
-                      isSearching
-                          ? AppLocalizations.of(
-                            context,
-                          )!.emptySearchResultsMessage
-                          : AppLocalizations.of(context)!.emptyFolderMessage,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isSearching
+                              ? l10n.emptySearchResultsMessage
+                              : l10n.emptyFolderMessage,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                            fontFamily: MechanixFontFamily.geist,
+                            fontWeight: FontWeight.w300,
+                          ),
+                        ),
+                        if (!isSearching) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.emptyFolderHint,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontFamily: MechanixFontFamily.geist,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   );
                 }

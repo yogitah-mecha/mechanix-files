@@ -35,8 +35,7 @@ class UsbVolume {
   });
 }
 
-/// USB drives from udisksd over D-Bus: listing, change events, mount and
-/// eject. Not available where udisksd is not installed.
+/// USB drives from udisksd over D-Bus: listing, change events, mount and eject.
 class UDisksService {
   UDisksService({this.settleDelay = const Duration(milliseconds: 300)});
 

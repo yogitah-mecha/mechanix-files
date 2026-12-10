@@ -1,15 +1,18 @@
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
 
-/// Confirms moving [itemCount] items to Trash; true if confirmed.
+/// Confirms moving [paths] to Trash; true if confirmed.
 Future<bool?> showMoveToTrashConfirmationSheet({
   required BuildContext context,
-  required int itemCount,
+  required List<String> paths,
 }) {
+  final itemCount = paths.length;
   return MechanixBottomSheet.showModal<bool>(
     context: context,
+    showDragHandle: true,
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) {
@@ -20,7 +23,7 @@ Future<bool?> showMoveToTrashConfirmationSheet({
       return SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.only(top: 8, bottom: 20),
+          padding: const EdgeInsets.only(bottom: 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -28,10 +31,12 @@ Future<bool?> showMoveToTrashConfirmationSheet({
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  itemCount > 1
-                      ? l10n.moveItemsToTrashConfirmation
-                      : l10n.moveItemToTrashConfirmation,
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  itemCount == 1
+                      ? l10n.moveNamedItemToTrash(p.basename(paths.single))
+                      : l10n.moveCountItemsToTrash(itemCount),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
                     color: colorScheme.onSurface,
                   ),
                 ),
@@ -46,7 +51,7 @@ Future<bool?> showMoveToTrashConfirmationSheet({
                     Expanded(
                       child: MechanixButton.outline(
                         key: const ValueKey('trash_cancel_button'),
-                        size: ButtonSize.large,
+                        size: ButtonSize.medium,
                         icon: ImageIcon(
                           const AssetImage(FileIcons.close),
                           color: colorScheme.onSurface,
@@ -62,11 +67,7 @@ Future<bool?> showMoveToTrashConfirmationSheet({
                     Expanded(
                       child: MechanixButton.filled(
                         key: const ValueKey('trash_confirm_button'),
-                        size: ButtonSize.large,
-                        icon: ImageIcon(
-                          const AssetImage(FileIcons.delete),
-                          color: colorScheme.error,
-                        ),
+                        size: ButtonSize.medium,
                         label: l10n.moveToTrash,
                         widthSizing: ButtonLayoutSizing.fill,
                         backgroundColor: colorScheme.surfaceContainerHigh,

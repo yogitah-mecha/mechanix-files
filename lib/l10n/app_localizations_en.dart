@@ -60,7 +60,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get select => 'Select';
 
   @override
-  String get newFolder => 'New Folder';
+  String get newFolder => 'New folder';
 
   @override
   String get hideFiles => 'Hide hidden files';
@@ -73,6 +73,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get size => 'Size';
+
+  @override
+  String get calculating => 'Calculating…';
 
   @override
   String get modified => 'Modified';
@@ -99,7 +102,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyFolderMessage => 'This folder is empty';
 
   @override
+  String get emptyFolderHint => 'Paste or create files here';
+
+  @override
   String get selectAll => 'Select all';
+
+  @override
+  String itemsSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items selected',
+      one: '1 item selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String newFolderWithItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New folder with $count items',
+      one: 'New folder with 1 item',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get copyTo => 'Copy to';
@@ -108,19 +136,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveTo => 'Move to';
 
   @override
+  String get openWith => 'Open with';
+
+  @override
+  String get cannotOpenFile => 'No app can open this file';
+
+  @override
+  String copyingItems(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Copying $count items · $percent%',
+      one: 'Copying 1 item · $percent%',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copyCancelled => 'Copy cancelled';
+
+  @override
+  String readyToPaste(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items ready to paste',
+      one: '1 item ready to paste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pictures => 'Pictures';
+
+  @override
+  String get view => 'View';
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String itemsMovedTo(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items moved to $folder',
+      one: '1 item moved to $folder',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get copy => 'Copy';
+
+  @override
+  String get cut => 'Cut';
 
   @override
   String get move => 'Move';
 
   @override
-  String get moveToTrash => 'Move to Trash';
+  String get moveToTrash => 'Move to trash';
 
   @override
   String get newFolderWithSingleItem => 'New folder with this item';
 
   @override
-  String get paste => 'Paste here';
+  String get paste => 'Paste';
 
   @override
   String get cancel => 'Cancel';
@@ -132,10 +222,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skip => 'Skip';
 
   @override
+  String get close => 'Close';
+
+  @override
+  String get continueLabel => 'Continue';
+
+  @override
+  String fileAlreadyExists(String name) {
+    return '‘$name’ already exists';
+  }
+
+  @override
+  String applyToAllFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Apply to all $count files',
+      one: 'Apply to 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get skipAll => 'Skip all';
 
   @override
   String get cannotMoveFileOverItself => 'You cannot move a file over itself';
+
+  @override
+  String get cannotCopyIntoItself => 'Can\'t copy a folder into itself';
 
   @override
   String moveItems(int count) {
@@ -160,17 +275,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String pasteInNewFolder(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'New folder with \'$count items\'',
-      one: 'New folder with \'1 item\'',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get trash => 'Trash';
 
   @override
@@ -178,6 +282,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveItemsToTrashConfirmation => 'Move selected items to Trash?';
+
+  @override
+  String moveNamedItemToTrash(String name) {
+    return 'Move “$name” to trash?';
+  }
+
+  @override
+  String moveCountItemsToTrash(int count) {
+    return 'Move $count items to trash?';
+  }
+
+  @override
+  String itemsMovedToTrash(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items moved to trash',
+      one: 'Moved to trash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openTrash => 'Open trash';
 
   @override
   String get enterPdfPassword => 'Enter PDF password';
@@ -207,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String selectedItems(int count) {
-    return '$count Selected';
+    return '$count selected';
   }
 
   @override
@@ -249,6 +377,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemAlreadyExists => 'An item with this name already exists';
 
   @override
+  String get invalidName => 'This name isn\'t allowed';
+
+  @override
+  String get invalidCharacters => 'Can\'t use / \\ : * ? \" < > |';
+
+  @override
+  String get nameAlreadyExists => 'Name already exists';
+
+  @override
+  String get createFolderFailed => 'Couldn\'t create the folder';
+
+  @override
+  String get copyFailed => 'Couldn\'t copy the items';
+
+  @override
+  String get moveFailed => 'Couldn\'t move the items';
+
+  @override
+  String get renamed => 'Renamed';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
   String renameItem(Object name) {
     return 'Rename \'$name\'';
   }
@@ -266,6 +418,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noItemsMoved => 'No items were moved';
+
+  @override
+  String itemsCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items copied',
+      one: '1 item copied',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String itemsMoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items moved',
+      one: '1 item moved',
+    );
+    return '$_temp0';
+  }
 
   @override
   String copiedItemsToFolder(int count, String folderName) {
@@ -325,5 +499,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String ejectFailed(String name) {
     return 'Couldn\'t eject $name';
+  }
+
+  @override
+  String get created => 'Created';
+
+  @override
+  String get location => 'Location';
+
+  @override
+  String get permissions => 'Permissions';
+
+  @override
+  String get folderType => 'Folder';
+
+  @override
+  String get plainFileType => 'File';
+
+  @override
+  String get readAndWrite => 'Read & write';
+
+  @override
+  String get readOnly => 'Read only';
+
+  @override
+  String get writeOnly => 'Write only';
+
+  @override
+  String get noAccess => 'No access';
+
+  @override
+  String imageFileType(String type) {
+    return '$type image';
+  }
+
+  @override
+  String audioFileType(String type) {
+    return '$type audio';
+  }
+
+  @override
+  String videoFileType(String type) {
+    return '$type video';
+  }
+
+  @override
+  String spreadsheetFileType(String type) {
+    return '$type spreadsheet';
+  }
+
+  @override
+  String archiveFileType(String type) {
+    return '$type archive';
+  }
+
+  @override
+  String documentFileType(String type) {
+    return '$type document';
+  }
+
+  @override
+  String otherFileType(String type) {
+    return '$type file';
   }
 }

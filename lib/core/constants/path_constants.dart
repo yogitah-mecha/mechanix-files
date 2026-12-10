@@ -9,6 +9,8 @@ class AppPaths {
 
   static String videosDir =
       '${Platform.environment['HOME'] ?? '/home/mecha'}/Videos';
+  static String picturesDir =
+      '${Platform.environment['HOME'] ?? '/home/mecha'}/Pictures';
   static String musicDir =
       '${Platform.environment['HOME'] ?? '/home/mecha'}/Music';
 

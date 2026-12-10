@@ -1,6 +1,7 @@
 import 'dart:io' as io;
 import 'dart:ui' as ui;
 
+import 'package:mechanix_files/core/services/open_with_service.dart';
 import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
@@ -29,14 +30,28 @@ double textWidth(String text, TextStyle style) {
   return painter.width;
 }
 
-void handleFileTap(
+/// Whether the app has its own preview for the file at [path].
+bool hasInAppPreview(String path) {
+  final type = p.extension(path).toLowerCase();
+  return textFileTypes.contains(type) ||
+      audioFileTypes.contains(type) ||
+      videoFileTypes.contains(type) ||
+      imageFileTypes.contains(type) ||
+      type == '.pdf' ||
+      docxFileTypes.contains(type);
+}
+
+/// Opens a tapped file: in its default app if it has one (portal OpenFile,
+/// `ask: false`), else in the app's own preview, else shows "unsupported".
+Future<void> handleFileTap(
   BuildContext context,
   io.FileSystemEntity file,
   String fullPath,
   bool isSelectionMode,
   FileExplorerPageState? state,
-  FileManagerController controller,
-) {
+  FileManagerController controller, {
+  bool tryDefaultApp = true,
+}) async {
   final fileType = p.extension(fullPath).toLowerCase();
 
   if (isSelectionMode) {
@@ -47,6 +62,15 @@ void handleFileTap(
   if (state?.isSearching == true) {
     state?.clearSearch(); // will reset and remove overlay
   }
+
+  // Default (or last chosen) app, without the app chooser.
+  if (tryDefaultApp && await OpenWithService.openDefault(fullPath)) {
+    if (context.mounted) {
+      context.read<RecentFilesBloc>().add(AddToRecentFiles(fullPath));
+    }
+    return;
+  }
+  if (!context.mounted) return;
 
   // Determine supported type
   final isText = textFileTypes.contains(fileType);

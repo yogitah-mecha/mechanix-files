@@ -175,8 +175,7 @@ String _phoneName(String host) {
   return name.replaceAll('_', ' ').trim();
 }
 
-/// Top-level item count and used space of [drive]. A phone's items are its
-/// storages (none while locked or file transfer is off).
+/// Top-level item count and used space of [drive].
 Future<LocationStats> driveStats(RemovableDrive drive) async {
   var itemCount = 0;
   final storages = <String>[];

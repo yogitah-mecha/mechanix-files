@@ -12,6 +12,7 @@ import 'package:file/memory.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/main.dart' as app;
 import 'package:widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,7 @@ void main() {
       fs.directory(AppPaths.documentsDir).createSync(recursive: true);
       fs.directory(AppPaths.trashDir).createSync(recursive: true);
       AppFileSystem.instance = fs;
+      SharedPreferences.setMockInitialValues({});
     });
 
     testWidgets('Verify folder-level actions menu items and actions', (
@@ -83,8 +85,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(expectedOppositeText), findsOneWidget);
 
-      // Close the menu sheet
-      await tester.tap(find.byIcon(Icons.close).last);
+      // Close the menu sheet by tapping outside it
+      await tester.tapAt(const Offset(20, 20));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -114,31 +116,39 @@ void main() {
       // Allow time for async directory operations and sheet pop-up animation
       await tester.pump(const Duration(milliseconds: 1000));
 
-      // Detect newly created folder directly from the controller to make sure it was created in memory
-      final newFolderPath = state.controller.newFolderPath;
-      expect(newFolderPath, isNotNull);
-      expect(fs.directory(newFolderPath!).existsSync(), isTrue);
-
-      // Close/cancel the folder creation rename sheet
-      await tester.tap(find.byIcon(Icons.close).last);
+      // The New folder sheet opens with a suggested name; enter one and save
+      expect(find.byKey(const ValueKey('new_folder_field')), findsOneWidget);
+      const newFolderName = 'created_folder';
+      await tester.enterText(
+        find.byKey(const ValueKey('new_folder_field')),
+        newFolderName,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('name_sheet_save')));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 1000));
+
+      // Folder is created on disk
+      final newFolderPath =
+          '${state.controller.getCurrentPath}/$newFolderName';
+      expect(fs.directory(newFolderPath).existsSync(), isTrue);
 
       // --- Action 4: Info ---
       await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(localizations.fileInfo));
+      // Info is the button in the menu's header
+      await tester.tap(find.byKey(const ValueKey('folder_menu_info')));
       await tester.pumpAndSettle();
       // Allow time for async file details fetch and modal pop-up animation
       await tester.pump(const Duration(milliseconds: 1000));
 
-      // Verify Info dialog is shown
+      // Verify the details sheet is shown
       expect(find.byType(FileDetailsDialog), findsOneWidget);
-      expect(find.text(localizations.fileInfo), findsOneWidget);
 
-      // Close info dialog
-      await tester.tap(find.byIcon(Icons.close).last);
+      // Close the details sheet by tapping outside it
+      await tester.tapAt(const Offset(20, 20));
       await tester.pumpAndSettle();
+      expect(find.byType(FileDetailsDialog), findsNothing);
       await tester.pump(const Duration(milliseconds: 500));
 
       // Navigate back to Locations home screen

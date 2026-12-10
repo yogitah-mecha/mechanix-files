@@ -4,6 +4,7 @@ import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/folder_picker_sheet.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/single_select_action_menu.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
 import 'package:mechanix_files/features/files_home/presentation/files_home.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +57,8 @@ void main() {
 
     AppFileSystem.instance = fs;
 
+    SharedPreferences.setMockInitialValues({});
+
     srcPath = '${AppPaths.documentsDir}/$testItemName';
     destPath = '${AppPaths.downloadsDir}/$testItemName';
 
@@ -96,7 +100,7 @@ void main() {
         expect(find.byType(SingleSelectActionsMenu), findsOneWidget);
 
         // Copy To
-        await tester.tap(find.text(localizations.copyTo));
+        await tester.tap(find.text(localizations.copy));
         await tester.pumpAndSettle();
 
         // Back to home (pop all explorer pages to return to FileHomePage)
@@ -107,17 +111,15 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        expect(find.text(localizations.copyItems(1)), findsOneWidget);
-
         // Navigate to Downloads
         await tester.tap(find.text(localizations.downloads));
         await tester.pumpAndSettle();
         await tester.pump(const Duration(milliseconds: 1000));
 
-        // Confirm paste
-        final checkButton = findIconButtonByAsset(FileIcons.check);
-        expect(checkButton, findsWidgets);
-        await tester.tap(checkButton.last);
+        // Paste from the folder menu
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('folder_menu_paste')));
         await tester.pumpAndSettle();
 
         // Verify copy
@@ -151,28 +153,22 @@ void main() {
         await tester.longPress(findItemTile(testItemName));
         await tester.pumpAndSettle();
 
-        // Move To
+        // Move To: the "Move to" sheet opens
         await tester.tap(find.text(localizations.moveTo));
         await tester.pumpAndSettle();
+        expect(find.byType(FolderPickerSheet), findsOneWidget);
 
-        // Back home (pop all explorer pages to return to FileHomePage)
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
-
-        expect(find.text(localizations.moveItems(1)), findsOneWidget);
-
-        // Navigate to Downloads
-        await tester.tap(find.text(localizations.downloads));
+        // Open Downloads inside the sheet
+        await tester.tap(
+          find.descendant(
+            of: find.byType(FolderPickerSheet),
+            matching: find.text(localizations.downloads),
+          ),
+        );
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(milliseconds: 1000));
 
-        // Confirm paste
-        final checkButton2 = findIconButtonByAsset(FileIcons.check);
-        expect(checkButton2, findsWidgets);
-        await tester.tap(checkButton2.last);
+        // Confirm move here
+        await tester.tap(find.byKey(const ValueKey('folder_picker_confirm')));
         await tester.pumpAndSettle();
 
         // Verify move
@@ -256,8 +252,8 @@ void main() {
         // Verify FileDetailsDialog is displayed
         expect(find.byType(FileDetailsDialog), findsOneWidget);
 
-        // Close details dialog
-        await tester.tap(find.byIcon(Icons.close));
+        // Close the details sheet by tapping outside it
+        await tester.tapAt(const Offset(20, 20));
         await tester.pumpAndSettle();
         expect(find.byType(FileDetailsDialog), findsNothing);
 

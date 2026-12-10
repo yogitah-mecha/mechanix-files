@@ -52,19 +52,7 @@ PreferredSizeWidget buildPreviewAppBar({
         key: const ValueKey('preview_info_button'),
         type: IconButtonType.rounded,
         icon: const ImageIcon(AssetImage(FileIcons.info)),
-        onPressed: () {
-          rootContext.read<FilesBloc>().add(FetchFileDetails(path));
-
-          MechanixBottomSheet.showModal<void>(
-            context: rootContext,
-            builder: (sheetContext) {
-              return FileDetailsDialog(
-                path: path,
-                onClose: () => Navigator.pop(sheetContext),
-              );
-            },
-          );
-        },
+        onPressed: () => showFileDetailsSheet(rootContext, path),
       ),
     ],
   );

@@ -5,9 +5,7 @@ import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
-import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/paste_menu.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
@@ -16,7 +14,6 @@ import 'package:mechanix_files/features/files_home/data/device_monitor.dart';
 import 'package:mechanix_files/features/files_home/data/location_stats.dart';
 import 'package:mechanix_files/features/files_home/data/udisks_service.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
-import 'package:mechanix_files/features/files_home/presentation/bottom_bar_widgets.dart';
 import 'package:mechanix_files/features/recents/presentation/recent_files.dart';
 import 'package:mechanix_files/features/trash/presentation/trash.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
@@ -155,8 +152,7 @@ class FileHomePageState extends State<FileHomePage> {
     }
   }
 
-  /// Opens a drive. An unmounted USB drive is mounted first. A phone is
-  /// re-measured first; if it shares nothing, shows a hint instead.
+  /// Opens a drive.
   Future<void> _openDrive(RemovableDrive drive) async {
     final volume = drive.volume;
     if (volume != null && !drive.isMounted) {
@@ -250,18 +246,9 @@ class FileHomePageState extends State<FileHomePage> {
             movePaths: state.movedPaths,
           ),
       builder: (context, selectionState) {
-        final isPickingDestination =
-            selectionState.isCopyMode || selectionState.isMoveMode;
-        final title =
-            isPickingDestination
-                ? (selectionState.isCopyMode
-                    ? AppLocalizations.of(
-                      context,
-                    )!.copyItems(selectionState.copiedPaths.length)
-                    : AppLocalizations.of(
-                      context,
-                    )!.moveItems(selectionState.movePaths.length))
-                : AppLocalizations.of(context)!.filesHomeTitle;
+        // Copied and cut items are pasted from a folder's menu, so the
+        // title stays the same in those modes.
+        final title = AppLocalizations.of(context)!.filesHomeTitle;
 
         final l10n = AppLocalizations.of(context)!;
         final theme = Theme.of(context);
@@ -278,23 +265,7 @@ class FileHomePageState extends State<FileHomePage> {
                 color: colorScheme.onSurface,
               ),
             ),
-            actions: [
-              if (isPickingDestination)
-                HomePasteDestinationActions(
-                  onMenu: () {
-                    MechanixBottomSheet.showModal<void>(
-                      context: context,
-                      builder:
-                          (sheetContext) => PasteActionsMenu(
-                            controller: FileManagerController(),
-                            closePasteActionsSheet:
-                                () => Navigator.pop(sheetContext),
-                            isHomePage: true,
-                          ),
-                    );
-                  },
-                ),
-            ],
+            actions: const [],
           ),
 
           body: ScrollConfiguration(

@@ -275,6 +275,7 @@ void main() {
             any(),
             any(),
             strategy: any(named: 'strategy'),
+            progress: any(named: 'progress'),
           ),
         ).thenAnswer((_) async {});
 
@@ -309,6 +310,7 @@ void main() {
             ['/storage/file1.txt'],
             '/dest',
             strategy: ConflictResolutionStrategy.replace,
+            progress: any(named: 'progress'),
           ),
         ).called(1);
       },

@@ -50,8 +50,10 @@ class ExplorerBreadcrumbs extends StatelessWidget {
       color: isLast ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
     );
 
-    /// ---------------- COPY / MOVE MODE HEADER ----------------
-    if (isCopyMode || isMoveMode) {
+    /// ---------------- MOVE MODE HEADER ----------------
+    // Copy has no destination header: copied items are pasted from the
+    // folder menu.
+    if (isMoveMode) {
       final count = isCopyMode ? copiedItemCount : movedItemCount;
       final label =
           isCopyMode
@@ -161,7 +163,7 @@ class ExplorerBreadcrumbs extends StatelessWidget {
         );
       }
 
-      if (selectionCount == 0 && isCopyMode == false && isMoveMode == false) {
+      if (selectionCount == 0 && !isMoveMode) {
         return Text(
           AppLocalizations.of(context)!.noSelection,
           style: headerStyle,

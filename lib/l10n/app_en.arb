@@ -16,11 +16,12 @@
   "fileInfo" : "Info",
   "rename" : "Rename",
   "select" : "Select",
-  "newFolder" : "New Folder",
+  "newFolder" : "New folder",
   "hideFiles" : "Hide hidden files",
   "showFiles" : "Show hidden files",  
   "type" : "Type",
   "size" : "Size",
+  "calculating": "Calculating…",
   "modified" : "Modified",
   "accessed" : "Accessed",
   "changed" : "Changed",
@@ -29,19 +30,99 @@
   "hidden" : "Hidden",
   "emptySearchResultsMessage": "No matching results found",
   "emptyFolderMessage": "This folder is empty",
+  "emptyFolderHint": "Paste or create files here",
   "selectAll" : "Select all",
+  "itemsSelected": "{count, plural, =1{1 item selected} other{{count} items selected}}",
+  "@itemsSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newFolderWithItems": "{count, plural, =1{New folder with 1 item} other{New folder with {count} items}}",
+  "@newFolderWithItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "copyTo" : "Copy to",
   "moveTo" : "Move to",
+  "openWith": "Open with",
+  "cannotOpenFile": "No app can open this file",
+  "copyingItems": "{count, plural, =1{Copying 1 item · {percent}%} other{Copying {count} items · {percent}%}}",
+  "@copyingItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "copyCancelled": "Copy cancelled",
+  "readyToPaste": "{count, plural, =1{1 item ready to paste} other{{count} items ready to paste}}",
+  "@readyToPaste": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pictures": "Pictures",
+  "view": "View",
+  "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemsMovedTo": "{count, plural, =1{1 item moved to {folder}} other{{count} items moved to {folder}}}",
+  "@itemsMovedTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "copy" : "Copy",
+  "cut": "Cut",
   "move" : "Move",
   "moveToTrash" : "Move to trash",
   "newFolderWithSingleItem" : "New folder with this item",
-  "paste" : "Paste here",
+  "paste" : "Paste",
   "cancel" : "Cancel",
   "replace" : "Replace",
   "skip" : "Skip",
+  "close": "Close",
+  "continueLabel": "Continue",
+  "fileAlreadyExists": "‘{name}’ already exists",
+  "@fileAlreadyExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applyToAllFiles": "{count, plural, =1{Apply to 1 file} other{Apply to all {count} files}}",
+  "@applyToAllFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "skipAll" : "Skip all",
   "cannotMoveFileOverItself": "You cannot move a file over itself",
+  "cannotCopyIntoItself": "Can't copy a folder into itself",
   "moveItems": "{count, plural, =1{Move 1 item} other{Move {count} items}}",
   "@moveItems": {
     "placeholders": {
@@ -58,18 +139,34 @@
       }
     }
   },
-  "pasteInNewFolder": "{count, plural, =1{New folder with '1 item'} other{New folder with '{count} items'}}",
-  "@pasteInNewFolder": {
+  "trash" : "Trash",
+  "moveItemToTrashConfirmation": "Move this item to Trash?",
+  "moveItemsToTrashConfirmation": "Move selected items to Trash?",
+  "moveNamedItemToTrash": "Move “{name}” to trash?",
+  "@moveNamedItemToTrash": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveCountItemsToTrash": "Move {count} items to trash?",
+  "@moveCountItemsToTrash": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "trash" : "Trash",
-  "moveToTrash": "Move to Trash",
-  "moveItemToTrashConfirmation": "Move this item to Trash?",
-  "moveItemsToTrashConfirmation": "Move selected items to Trash?",
+  "itemsMovedToTrash": "{count, plural, =1{Moved to trash} other{{count} items moved to trash}}",
+  "@itemsMovedToTrash": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openTrash": "Open trash",
   "enterPdfPassword" : "Enter PDF password",
   "enterPassword" : "Enter password",
   "passwordError" : "Password can not be empty",
@@ -85,7 +182,7 @@
     }
   },
    "noSelection": "No selection",
-  "selectedItems": "{count} Selected",
+  "selectedItems": "{count} selected",
   "@selectedItems": {
     "placeholders": {
       "count": {
@@ -129,6 +226,14 @@
   "enterName": "Enter name",
   "nameCannotBeEmpty": "Name cannot be empty",
   "itemAlreadyExists": "An item with this name already exists",
+  "invalidName": "This name isn't allowed",
+  "invalidCharacters": "Can't use / \\ : * ? \" < > |",
+  "nameAlreadyExists": "Name already exists",
+  "createFolderFailed": "Couldn't create the folder",
+  "copyFailed": "Couldn't copy the items",
+  "moveFailed": "Couldn't move the items",
+  "renamed": "Renamed",
+  "undo": "Undo",
   "renameItem": "Rename '{name}'",
   "@renameItem": {
     "placeholders": {
@@ -145,6 +250,22 @@
   "replaceQuestion": "Would you like to replace?",
   "searchHint": "Search here",
   "noItemsMoved": "No items were moved",
+  "itemsCopied": "{count, plural, =1{1 item copied} other{{count} items copied}}",
+  "@itemsCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemsMoved": "{count, plural, =1{1 item moved} other{{count} items moved}}",
+  "@itemsMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "copiedItemsToFolder": "{count, plural, =1{Copied 1 item to {folderName}} other{Copied {count} items to {folderName}}}",
   "@copiedItemsToFolder": {
     "placeholders": {
@@ -204,6 +325,71 @@
   "@ejectFailed": {
     "placeholders": {
       "name": {
+        "type": "String"
+      }
+    }
+  },
+  "created": "Created",
+  "location": "Location",
+  "permissions": "Permissions",
+  "folderType": "Folder",
+  "plainFileType": "File",
+  "readAndWrite": "Read & write",
+  "readOnly": "Read only",
+  "writeOnly": "Write only",
+  "noAccess": "No access",
+  "imageFileType": "{type} image",
+  "@imageFileType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "audioFileType": "{type} audio",
+  "@audioFileType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "videoFileType": "{type} video",
+  "@videoFileType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "spreadsheetFileType": "{type} spreadsheet",
+  "@spreadsheetFileType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "archiveFileType": "{type} archive",
+  "@archiveFileType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "documentFileType": "{type} document",
+  "@documentFileType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "otherFileType": "{type} file",
+  "@otherFileType": {
+    "placeholders": {
+      "type": {
         "type": "String"
       }
     }

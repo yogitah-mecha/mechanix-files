@@ -4,6 +4,7 @@ import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/folder_picker_sheet.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/multiselect_actions_menu.dart';
 import 'package:mechanix_files/features/files_home/presentation/files_home.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:widgets/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -85,6 +87,8 @@ void main() {
       fs.directory(srcPath2).createSync(recursive: true);
 
       AppFileSystem.instance = fs;
+
+      SharedPreferences.setMockInitialValues({});
     });
 
     // Test
@@ -155,28 +159,22 @@ void main() {
 
         expect(find.byType(MultiselectActionsMenu), findsOneWidget);
 
-        // Tap Move To
-        await tester.tap(find.text(localizations.moveTo));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
-
-        // Navigate back to home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
-
-        await tester.pump(const Duration(milliseconds: 500));
-
-        // Open Downloads
-        await tester.tap(find.text(localizations.downloads));
+        // Tap Move: the "Move to" sheet opens
+        await tester.tap(find.text(localizations.move));
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(milliseconds: 1000));
-        expect(find.byType(FileExplorerPage), findsOneWidget);
+        expect(find.byType(FolderPickerSheet), findsOneWidget);
 
-        // Confirm Move
-        await tester.tap(findIconButtonByAsset(FileIcons.check));
+        // Open Downloads inside the sheet
+        await tester.tap(
+          find.descendant(
+            of: find.byType(FolderPickerSheet),
+            matching: find.text(localizations.downloads),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Confirm Move here
+        await tester.tap(find.byKey(const ValueKey('folder_picker_confirm')));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
 
@@ -232,7 +230,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap Copy To
-        await tester.tap(find.text(localizations.copyTo));
+        await tester.tap(find.text(localizations.copy));
         await tester.pumpAndSettle();
 
         // Navigate back to home
@@ -247,8 +245,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pump(const Duration(milliseconds: 1000));
 
-        // Confirm Copy
-        await tester.tap(findIconButtonByAsset(FileIcons.check));
+        // Paste from the folder menu
+        await tester.tap(findIconButtonByAsset(FileIcons.moreVert));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('folder_menu_paste')));
         await tester.pumpAndSettle();
         await tester.pump(const Duration(seconds: 1));
 
