@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:ellipsized_text/ellipsized_text.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/services/open_with_service.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
@@ -100,9 +100,8 @@ class SingleSelectActionsMenu extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      EllipsizedText(
+                      MiddleEllipsisText(
                         fileItem.name,
-                        type: EllipsisType.middle,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: colorScheme.onSurface,
                         ),

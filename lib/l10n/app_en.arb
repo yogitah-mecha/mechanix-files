@@ -32,6 +32,10 @@
   "emptyFolderMessage": "This folder is empty",
   "emptyFolderHint": "Paste or create files here",
   "selectAll" : "Select all",
+  "sortBy": "Sort by",
+  "sortName": "Name",
+  "dateModified": "Date modified",
+  "apply": "Apply",
   "itemsSelected": "{count, plural, =1{1 item selected} other{{count} items selected}}",
   "@itemsSelected": {
     "placeholders": {
@@ -185,21 +189,6 @@
   "selectedItems": "{count} selected",
   "@selectedItems": {
     "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "copyMoveSingleItem": "{action} 1 item",
-  "@copyMoveSingleItem": {
-    "placeholders": {
-      "action": {}
-    }
-  },
-  "copyMoveMultipleItems": "{action} {count} items",
-  "@copyMoveMultipleItems": {
-    "placeholders": {
-      "action": {},
       "count": {
         "type": "int"
       }

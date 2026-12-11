@@ -74,8 +74,29 @@ void main() {
       expect:
           () => [
             bloc.state.copyWith(loading: true, showHiddenFiles: false),
-            bloc.state.copyWith(loading: false, showHiddenFiles: true),
+            bloc.state.copyWith(
+              loading: false,
+              showHiddenFiles: true,
+              currentSortBy: 'name',
+              isAscending: true,
+            ),
           ],
+    );
+
+    blocTest<FilesBloc, FilesState>(
+      'saves the sort on ChangeSort',
+      build: () {
+        when(
+          () => mockSettingsRepository.updateSort(any(), any()),
+        ).thenAnswer((_) async {});
+        return bloc;
+      },
+      act: (bloc) => bloc.add(ChangeSort('size', ascending: false)),
+      expect:
+          () => [bloc.state.copyWith(currentSortBy: 'size', isAscending: false)],
+      verify: (_) {
+        verify(() => mockSettingsRepository.updateSort('size', false)).called(1);
+      },
     );
 
     blocTest<FilesBloc, FilesState>(

@@ -82,7 +82,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
   final ValueNotifier<ExplorerMode> modeNotifier = ValueNotifier(
     ExplorerMode.browsing,
   );
-  final ScrollController breadcrumbScrollController = ScrollController();
   final searchOverlayController = SearchOverlayController();
   final _focusNode = FocusNode();
 
@@ -139,8 +138,11 @@ class FileExplorerPageState extends State<FileExplorerPage> {
   Future<void> _initializeExplorer() async {
     if (!mounted) return;
 
+    final filesState = context.read<FilesBloc>().state;
     controller.syncSettings(
-      showHidden: context.read<FilesBloc>().state.showHiddenFiles,
+      showHidden: filesState.showHiddenFiles,
+      sortBy: filesState.currentSortBy,
+      ascending: filesState.isAscending,
     );
 
     // 1. Always start from home first
@@ -205,7 +207,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
 
-    breadcrumbScrollController.dispose();
 
     super.dispose();
   }
@@ -371,9 +372,16 @@ class FileExplorerPageState extends State<FileExplorerPage> {
         // Controller settings sync
         BlocListener<FilesBloc, FilesState>(
           listenWhen:
-              (prev, curr) => prev.showHiddenFiles != curr.showHiddenFiles,
+              (prev, curr) =>
+                  prev.showHiddenFiles != curr.showHiddenFiles ||
+                  prev.currentSortBy != curr.currentSortBy ||
+                  prev.isAscending != curr.isAscending,
           listener: (context, state) {
-            controller.syncSettings(showHidden: state.showHiddenFiles);
+            controller.syncSettings(
+              showHidden: state.showHiddenFiles,
+              sortBy: state.currentSortBy,
+              ascending: state.isAscending,
+            );
           },
         ),
       ],
@@ -388,55 +396,25 @@ class FileExplorerPageState extends State<FileExplorerPage> {
             // app bar has no paste-destination mode.
             ExplorerAppBarActions(state: this),
           ],
-          title: BlocSelector<
-            FilesBloc,
-            FilesState,
-            ({
-              bool isCopy,
-              bool isMove,
-              int copiedItemCount,
-              int movedItemCount,
-            })
-          >(
-            selector:
-                (state) => (
-                  isCopy: state.isCopyMode,
-                  isMove: state.isMoveMode,
-                  copiedItemCount: state.copiedPaths.length,
-                  movedItemCount: state.movedPaths.length,
-                ),
-            builder: (context, mode) {
-              return ValueListenableBuilder<Set<String>>(
-                valueListenable: selectedPathsNotifier,
-                builder: (context, selectedPaths, _) {
-                  return ValueListenableBuilder<bool>(
-                    valueListenable: selectionModeNotifier,
-                    builder: (context, isSelectionMode, _) {
-                      return ValueListenableBuilder<List<FileSystemEntity>>(
-                        valueListenable: controller.paginatedEntities,
-                        builder: (context, entities, _) {
-                          return ExplorerBreadcrumbs(
-                            isCopyMode: mode.isCopy,
-                            // No "Move N items" header: cut items are
-                            // pasted from the folder menu.
-                            isMoveMode: false,
-                            copiedItemCount: mode.copiedItemCount,
-                            movedItemCount: mode.movedItemCount,
+          title: ValueListenableBuilder<Set<String>>(
+            valueListenable: selectedPathsNotifier,
+            builder: (context, selectedPaths, _) {
+              return ValueListenableBuilder<bool>(
+                valueListenable: selectionModeNotifier,
+                builder: (context, isSelectionMode, _) {
+                  return ValueListenableBuilder<List<FileSystemEntity>>(
+                    valueListenable: controller.paginatedEntities,
+                    builder: (context, entities, _) {
+                      return ExplorerBreadcrumbs(
+                        currentPath: currentPath,
 
-                            parentContext: context,
-                            currentPath: currentPath,
-                            controller: controller,
-                            scrollController: breadcrumbScrollController,
+                        /// selection
+                        selectionCount: selectedPaths.length,
+                        isSelectionMode: isSelectionMode,
 
-                            /// selection
-                            selectionCount: selectedPaths.length,
-                            isSelectionMode: isSelectionMode,
-
-                            /// search mode
-                            isSearching: isSearching,
-                            searchCount: controller.filteredEntities.length,
-                          );
-                        },
+                        /// search mode
+                        isSearching: isSearching,
+                        searchCount: controller.filteredEntities.length,
                       );
                     },
                   );

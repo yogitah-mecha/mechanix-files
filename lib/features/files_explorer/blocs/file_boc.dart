@@ -41,6 +41,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
 
     on<FetchFileDetails>(_onFetchFileDetails);
     on<ToggleHiddenFiles>(_onToggleHiddenFiles);
+    on<ChangeSort>(_onChangeSort);
 
     on<SearchFilesInDirectory>(_onSearchFilesInDirectory);
     on<ClearSearchResults>((event, emit) {
@@ -57,7 +58,12 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
     final settings = await appSettingsRepository.getSettings();
 
     emit(
-      state.copyWith(loading: false, showHiddenFiles: settings.showHiddenFiles),
+      state.copyWith(
+        loading: false,
+        showHiddenFiles: settings.showHiddenFiles,
+        currentSortBy: settings.sortBy,
+        isAscending: settings.sortAscending,
+      ),
     );
   }
 
@@ -393,5 +399,15 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
     } catch (e) {
       emit(state.copyWith(error: e.toString(), loading: false));
     }
+  }
+
+  Future<void> _onChangeSort(
+    ChangeSort event,
+    Emitter<FilesState> emit,
+  ) async {
+    emit(
+      state.copyWith(currentSortBy: event.sortBy, isAscending: event.ascending),
+    );
+    await appSettingsRepository.updateSort(event.sortBy, event.ascending);
   }
 }

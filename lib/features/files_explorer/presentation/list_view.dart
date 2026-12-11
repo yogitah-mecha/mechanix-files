@@ -1,7 +1,7 @@
 import 'package:file/file.dart';
 import 'dart:ui';
 
-import 'package:ellipsized_text/ellipsized_text.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
@@ -130,9 +130,8 @@ class ExplorerListSection extends StatelessWidget {
                             ],
 
                             /// Title + Date
-                            label: EllipsizedText(
+                            label: MiddleEllipsisText(
                               title,
-                              type: EllipsisType.middle,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: colorScheme.onSurface,
                               ),

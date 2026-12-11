@@ -1,6 +1,6 @@
 import 'dart:io' as io;
 
-import 'package:ellipsized_text/ellipsized_text.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:file/file.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -139,9 +139,8 @@ class _FileDetailsDialogState extends State<FileDetailsDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          EllipsizedText(
+                          MiddleEllipsisText(
                             fileItem.name,
-                            type: EllipsisType.middle,
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: colorScheme.onSurface,
                             ),

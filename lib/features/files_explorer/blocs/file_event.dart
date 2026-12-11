@@ -116,6 +116,17 @@ class ToggleHiddenFiles extends FilesEvent {
   ToggleHiddenFiles();
 }
 
+/// Sorts folders by [sortBy] (a [SortBy] name) and saves it.
+class ChangeSort extends FilesEvent {
+  final String sortBy;
+  final bool ascending;
+
+  ChangeSort(this.sortBy, {required this.ascending});
+
+  @override
+  List<Object?> get props => [sortBy, ascending];
+}
+
 class CancelExtractMode extends FilesEvent {}
 
 class SearchFilesInDirectory extends FilesEvent {

@@ -45,4 +45,5 @@ class FileIcons {
   static const String comet = 'assets/images/comet.png';
   static const String trash = 'assets/images/trash.png';
   static const String mobile = 'assets/images/mobile.png';
+  static const String sort = 'assets/images/sort.png';
 }

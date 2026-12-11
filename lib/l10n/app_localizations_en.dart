@@ -108,6 +108,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectAll => 'Select all';
 
   @override
+  String get sortBy => 'Sort by';
+
+  @override
+  String get sortName => 'Name';
+
+  @override
+  String get dateModified => 'Date modified';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
   String itemsSelected(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -336,16 +348,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String selectedItems(int count) {
     return '$count selected';
-  }
-
-  @override
-  String copyMoveSingleItem(Object action) {
-    return '$action 1 item';
-  }
-
-  @override
-  String copyMoveMultipleItems(Object action, int count) {
-    return '$action $count items';
   }
 
   @override

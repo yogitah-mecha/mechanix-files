@@ -19,11 +19,18 @@ String formatModifiedTime(BuildContext context, DateTime modified) {
       now.month == modified.month &&
       now.day == modified.day;
 
+  final formats = _dateFormats.putIfAbsent(
+    Intl.getCurrentLocale(),
+    () => (time: DateFormat.jm(), date: DateFormat('d MMM yyyy')),
+  );
   if (isSameDay) {
-    return DateFormat.jm().format(modified); // e.g., 12:30 PM
+    return formats.time.format(modified); // e.g., 12:30 PM
   }
-  return DateFormat('d MMM yyyy').format(modified); // e.g., 28 Mar 2026
+  return formats.date.format(modified); // e.g., 28 Mar 2026
 }
+
+/// Date formats for [formatModifiedTime], made once per locale.
+final Map<String, ({DateFormat time, DateFormat date})> _dateFormats = {};
 
 String formatDateTime(DateTime dateTime) {
   final formatter = DateFormat('dd-MM-yyyy, hh:mm a');

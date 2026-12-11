@@ -28,9 +28,6 @@ class FileManagerController {
   bool _ascending = true;
   bool get isAscending => _ascending;
 
-  bool get hasSortApplied => _hasSortApplied;
-  bool _hasSortApplied = false;
-
   SortBy get sortedBy => _sort.value;
 
   final ValueNotifier<String> _searchQuery = ValueNotifier<String>('');
@@ -105,12 +102,6 @@ class FileManagerController {
 
   /// The sorting type that is currently in use is returned.
   SortBy get getSortedBy => _sort.value;
-
-  /// [setSortedBy] is used to set the sorting type.
-  ///
-  /// `SortBy{ name, type, date, size }`
-  /// ie: `controller.sortBy(SortBy.date)`
-  // void sortBy(SortBy sortType) => _sort.value = sortType;
 
   /// Get current Directory.
   Directory get getCurrentDirectory =>
@@ -201,20 +192,6 @@ class FileManagerController {
   void toggleShowHiddenFiles() {
     showHiddenFiles = !showHiddenFiles;
     reload(); // Reapply filtering
-  }
-
-  void sortBy(SortBy sortBy, {bool? isAscending}) {
-    _hasSortApplied = true;
-    // If tapping same field → toggle
-    if (sortBy == _sort.value) {
-      _ascending = isAscending ?? !_ascending;
-    } else {
-      // New field → default ascending unless specified
-      _ascending = isAscending ?? true;
-    }
-
-    _sort.value = sortBy;
-    _applySearchFilter();
   }
 
   List<FileSystemEntity> _sortEntities(List<FileSystemEntity> list) {
@@ -397,8 +374,18 @@ class FileManagerController {
     _visibleCounts.clear();
   }
 
-  void syncSettings({required bool showHidden}) {
+  void syncSettings({
+    required bool showHidden,
+    String? sortBy,
+    bool? ascending,
+  }) {
     showHiddenFiles = showHidden;
+    // An empty or unknown name (settings not loaded yet) keeps the current sort.
+    final sort = SortBy.values.asNameMap()[sortBy];
+    if (sort != null) {
+      _sort.value = sort;
+      _ascending = ascending ?? _ascending;
+    }
 
     // Apply immediately to existing files
     _applySearchFilter();

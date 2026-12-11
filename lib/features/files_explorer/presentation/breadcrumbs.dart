@@ -1,20 +1,10 @@
-import 'dart:ui';
-
 import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 class ExplorerBreadcrumbs extends StatelessWidget {
-  final bool isCopyMode;
-  final bool isMoveMode;
-  final int copiedItemCount;
-  final int movedItemCount;
-  final BuildContext parentContext;
   final String currentPath;
-  final FileManagerController controller;
-  final ScrollController scrollController;
   final int selectionCount;
   final bool isSelectionMode;
   final bool isSearching;
@@ -22,14 +12,7 @@ class ExplorerBreadcrumbs extends StatelessWidget {
 
   const ExplorerBreadcrumbs({
     super.key,
-    required this.isCopyMode,
-    required this.isMoveMode,
-    required this.copiedItemCount,
-    required this.movedItemCount,
-    required this.parentContext,
     required this.currentPath,
-    required this.controller,
-    required this.scrollController,
     required this.selectionCount,
     required this.isSelectionMode,
     required this.isSearching,
@@ -38,119 +21,11 @@ class ExplorerBreadcrumbs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    _scrollToEnd();
-
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final headerStyle = theme.textTheme.titleLarge?.copyWith(
       color: colorScheme.onSurface,
     );
-    TextStyle? crumbStyle(bool isLast) => theme.textTheme.titleLarge?.copyWith(
-      fontWeight: isLast ? FontWeight.w500 : FontWeight.w400,
-      color: isLast ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
-    );
-
-    /// ---------------- MOVE MODE HEADER ----------------
-    // Copy has no destination header: copied items are pasted from the
-    // folder menu.
-    if (isMoveMode) {
-      final count = isCopyMode ? copiedItemCount : movedItemCount;
-      final label =
-          isCopyMode
-              ? AppLocalizations.of(context)!.copy
-              : AppLocalizations.of(context)!.move;
-      final pathBreadcrumbs = _buildBreadcrumbs(context);
-
-      return SizedBox(
-        width: double.infinity,
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(
-            scrollbars: false,
-            dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse},
-          ),
-          child: SingleChildScrollView(
-            controller: scrollController,
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                /// ---------------- STATIC LABEL ----------------
-                Text(
-                  count == 1
-                      ? AppLocalizations.of(context)!.copyMoveSingleItem(label)
-                      : AppLocalizations.of(
-                        context,
-                      )!.copyMoveMultipleItems(label, count),
-                  style: headerStyle,
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(">", style: crumbStyle(false)),
-                ),
-
-                /// ---------------- BREADCRUMBS ----------------
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(pathBreadcrumbs.length, (index) {
-                    final item = pathBreadcrumbs[index];
-                    final isLast = index == pathBreadcrumbs.length - 1;
-
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap:
-                                isLast
-                                    ? null
-                                    : () async {
-                                      await controller.openDirectory(
-                                        AppFileSystem.instance.directory(
-                                          item['path']!,
-                                        ),
-                                      );
-
-                                      if (scrollController.hasClients) {
-                                        scrollController.jumpTo(
-                                          scrollController
-                                              .position
-                                              .maxScrollExtent,
-                                        );
-                                      }
-                                    },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 8,
-                                horizontal: 4,
-                              ),
-                              child: Text(
-                                item['label']!,
-                                style: crumbStyle(isLast),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        if (!isLast)
-                          Icon(
-                            Icons.chevron_right,
-                            size: 28,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                      ],
-                    );
-                  }),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
 
     /// ---------------- SELECTION MODE HEADER ----------------
     if (isSelectionMode) {
@@ -163,7 +38,7 @@ class ExplorerBreadcrumbs extends StatelessWidget {
         );
       }
 
-      if (selectionCount == 0 && !isMoveMode) {
+      if (selectionCount == 0) {
         return Text(
           AppLocalizations.of(context)!.noSelection,
           style: headerStyle,
@@ -182,11 +57,11 @@ class ExplorerBreadcrumbs extends StatelessWidget {
     /// ---------------- CURRENT FOLDER ----------------
     final breadcrumbs = _buildBreadcrumbs(context);
 
-    return Text(
+    // Long folder names are cut in the middle so both ends stay readable.
+    return MiddleEllipsisText(
       breadcrumbs.last['label']!,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: headerStyle,
+      keepExtension: false,
     );
   }
 
@@ -260,6 +135,7 @@ class ExplorerBreadcrumbs extends StatelessWidget {
         breadcrumbs.add({
           'label': _format(
             segment,
+            accumulated,
             downloadsDir,
             documentsDir,
             trashDir,
@@ -288,34 +164,20 @@ class ExplorerBreadcrumbs extends StatelessWidget {
     return breadcrumbs;
   }
 
+  /// The label for [segment] at [path]: a translated name for the
+  /// Downloads, Documents and Trash folders themselves, else the name as is.
   String _format(
     String segment,
+    String path,
     String downloadsDir,
     String documentsDir,
     String trashDir,
     BuildContext context,
   ) {
-    final lower = segment.toLowerCase();
-
-    if (downloadsDir.toLowerCase().endsWith(lower)) {
-      return AppLocalizations.of(context)!.downloads;
-    }
-
-    if (documentsDir.toLowerCase().endsWith(lower)) {
-      return AppLocalizations.of(context)!.documents;
-    }
-
-    if (trashDir.toLowerCase().endsWith(lower)) {
-      return AppLocalizations.of(context)!.trash;
-    }
-
+    final l10n = AppLocalizations.of(context)!;
+    if (path == downloadsDir) return l10n.downloads;
+    if (path == documentsDir) return l10n.documents;
+    if (path == trashDir) return l10n.trash;
     return segment;
-  }
-
-  void _scrollToEnd() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!scrollController.hasClients) return;
-      scrollController.jumpTo(scrollController.position.maxScrollExtent);
-    });
   }
 }

@@ -292,6 +292,30 @@ abstract class AppLocalizations {
   /// **'Select all'**
   String get selectAll;
 
+  /// No description provided for @sortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sortBy;
+
+  /// No description provided for @sortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get sortName;
+
+  /// No description provided for @dateModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Date modified'**
+  String get dateModified;
+
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
   /// No description provided for @itemsSelected.
   ///
   /// In en, this message translates to:
@@ -573,18 +597,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} selected'**
   String selectedItems(int count);
-
-  /// No description provided for @copyMoveSingleItem.
-  ///
-  /// In en, this message translates to:
-  /// **'{action} 1 item'**
-  String copyMoveSingleItem(Object action);
-
-  /// No description provided for @copyMoveMultipleItems.
-  ///
-  /// In en, this message translates to:
-  /// **'{action} {count} items'**
-  String copyMoveMultipleItems(Object action, int count);
 
   /// No description provided for @now.
   ///

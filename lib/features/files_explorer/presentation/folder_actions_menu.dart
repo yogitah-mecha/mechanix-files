@@ -3,10 +3,12 @@ import 'dart:ui';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
+import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
+import 'package:mechanix_files/features/files_explorer/presentation/sort_sheet.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,7 +34,8 @@ Future<void> showFolderActionsSheet(
 }
 
 /// Folder menu: a header with the folder's name, item count and size and an
-/// info and share buttons, then Select, New folder and Show/Hide hidden files.
+/// info and share buttons, then Select, Paste, Sort by, New folder and
+/// Show/Hide hidden files.
 class FolderActionsMenu extends StatefulWidget {
   final FileManagerController controller;
   final FileExplorerPageState state;
@@ -206,6 +209,45 @@ class _FolderActionsMenuState extends State<FolderActionsMenu> {
                               },
                             ),
                           ],
+                        );
+                      },
+                    ),
+
+                    MechanixListTile(
+                      key: const ValueKey('folder_menu_sort'),
+                      leadingWidgets: const [
+                        ImageIcon(AssetImage(FileIcons.sort), size: 24),
+                      ],
+                      label: Text(
+                        l10n.sortBy,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      trailingWidgets: [
+                        Text(
+                          sortLabel(l10n, controller.sortedBy),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      gap: 12,
+                      onTap: () async {
+                        close();
+                        final choice = await showSortSheet(
+                          state.context,
+                          current: controller.sortedBy,
+                        );
+                        if (choice == null || choice == controller.sortedBy) {
+                          return;
+                        }
+                        if (!state.mounted) return;
+                        // Saved in settings; the explorer re-sorts when the
+                        // bloc's sort changes.
+                        state.context.read<FilesBloc>().add(
+                          ChangeSort(
+                            choice.name,
+                            ascending: defaultAscending(choice),
+                          ),
                         );
                       },
                     ),
