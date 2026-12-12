@@ -17,20 +17,17 @@ class MockAppSettingsRepository extends Mock implements AppSettingsRepository {}
 
 class MockFileManagerController extends Mock implements FileManagerController {}
 
-class MockFileSystemEntity extends Mock implements FileSystemEntity {}
 
 void main() {
   late FilesBloc bloc;
   late MockFileRepository mockFileRepository;
   late MockAppSettingsRepository mockSettingsRepository;
   late MockFileManagerController mockController;
-  late FileSystemEntity mockFileEntity;
 
   setUp(() {
     mockFileRepository = MockFileRepository();
     mockSettingsRepository = MockAppSettingsRepository();
     mockController = MockFileManagerController();
-    mockFileEntity = MockFileSystemEntity();
 
     bloc = FilesBloc(
       fileRepository: mockFileRepository,
@@ -51,7 +48,6 @@ void main() {
       expect(
         bloc.state,
         const FilesState(
-          fileSystemList: [],
           loading: false,
           error: null,
           currentSortBy: '',
@@ -267,13 +263,11 @@ void main() {
       expect:
           () => [
             const FilesState(
-              fileSystemList: [],
               loading: true,
               error: null,
               conflictDestinationPath: '',
             ),
             const FilesState(
-              fileSystemList: [],
               loading: false,
               error: null,
               conflictingPaths: ['/storage/file1.txt'],
@@ -313,13 +307,11 @@ void main() {
       expect:
           () => [
             const FilesState(
-              fileSystemList: [],
               loading: true,
               error: null,
               conflictDestinationPath: '',
             ),
             const FilesState(
-              fileSystemList: [],
               loading: false,
               error: null,
               conflictDestinationPath: '',
@@ -356,13 +348,11 @@ void main() {
       expect:
           () => [
             const FilesState(
-              fileSystemList: [],
               loading: true,
               error: null,
               conflictDestinationPath: '',
             ),
             const FilesState(
-              fileSystemList: [],
               loading: false,
               error: null,
               conflictingPaths: ['/storage/file1.txt'],
@@ -503,40 +493,6 @@ void main() {
     );
 
     blocTest<FilesBloc, FilesState>(
-      'searches files successfully',
-      build: () {
-        when(
-          () => mockFileRepository.searchFiles(any(), any()),
-        ).thenAnswer((_) async => []);
-
-        return bloc;
-      },
-      act: (bloc) => bloc.add(SearchFilesInDirectory('/storage', 'test')),
-      expect:
-          () => [
-            bloc.state.copyWith(loading: true, error: null),
-            bloc.state.copyWith(fileSystemList: [], loading: false),
-          ],
-      verify: (_) {
-        verify(
-          () => mockFileRepository.searchFiles('/storage', 'test'),
-        ).called(1);
-      },
-    );
-
-    blocTest<FilesBloc, FilesState>(
-      'clears search results',
-      build: () => bloc,
-      seed:
-          () => bloc.state.copyWith(
-            fileSystemList: [mockFileEntity],
-            loading: true,
-          ),
-      act: (bloc) => bloc.add(ClearSearchResults()),
-      expect: () => [bloc.state.copyWith(fileSystemList: [], loading: false)],
-    );
-
-    blocTest<FilesBloc, FilesState>(
       'fetches file details successfully',
       build: () {
         final stat = FileStat.statSync('.');
@@ -551,7 +507,6 @@ void main() {
       expect:
           () => [
             const FilesState(
-              fileSystemList: [],
               loading: true,
               error: null,
               conflictDestinationPath: '',

@@ -1,4 +1,4 @@
-import 'package:ellipsized_text/ellipsized_text.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -38,7 +38,7 @@ void main() {
     Finder findItem(String name) {
       return find.byWidgetPredicate(
         (widget) =>
-            (widget is EllipsizedText && widget.text == name) ||
+            (widget is MiddleEllipsisText && widget.text == name) ||
             (widget is Text && widget.data == name),
       );
     }

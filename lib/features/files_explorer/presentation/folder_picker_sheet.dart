@@ -9,6 +9,8 @@ import 'package:mechanix_files/core/utils/commons.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/name_sheet.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
+import 'package:mechanix_files/features/search/data/search_filter.dart';
+import 'package:mechanix_files/features/search/presentation/search_widgets.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
@@ -68,7 +70,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
 
   /// Search: filters the locations or the open folder by name.
   bool _searching = false;
-  final _searchController = TextEditingController();
+  final _searchController = PlainTextEditingController();
   final _searchFocus = FocusNode();
   String _query = '';
 
@@ -86,6 +88,17 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     );
   }
 
+  /// X: clears the search, or closes it when there is nothing to clear.
+  void _clearSearch() {
+    if (_searchController.text.isEmpty) {
+      _stopSearch();
+      return;
+    }
+    _searchController.clear();
+    setState(() => _query = '');
+    _searchFocus.requestFocus();
+  }
+
   void _stopSearch() {
     _searchController.clear();
     setState(() {
@@ -94,8 +107,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     });
   }
 
-  bool _matches(String name) =>
-      _query.isEmpty || name.toLowerCase().contains(_query.toLowerCase());
+  bool get _hasQuery => _query.trim().isNotEmpty;
 
   late final Future<int> _size = _totalSize(widget.items);
 
@@ -225,9 +237,15 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     return !widget.items.every((item) => p.dirname(item) == dir);
   }
 
-  /// The open folder's contents that match the search.
+  /// The open folder's contents matching the search, ordered as in search:
+  /// names starting with it first, then A to Z.
   List<FileSystemEntity> get _visibleEntries =>
-      _entries.where((e) => _matches(p.basename(e.path))).toList();
+      _hasQuery
+          ? filterByName(_entries, (e) => p.basename(e.path), _query)
+          : _entries;
+
+  List<_Location> _visibleLocations(List<_Location> locations) =>
+      _hasQuery ? filterByName(locations, (l) => l.label, _query) : locations;
 
   String _title(AppLocalizations l10n, List<_Location> locations) {
     final dir = _dir;
@@ -244,6 +262,9 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final locations = _locations(l10n);
+    // Filtered and sorted once per build, not once per row.
+    final visibleLocations = _visibleLocations(locations);
+    final visibleEntries = _visibleEntries;
 
     return PopScope(
       // Back goes up a folder first, then closes the sheet.
@@ -272,20 +293,26 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                 Expanded(
                   child:
                       _searching
-                          ? MechanixSearchBar(
+                          ? TextField(
                             key: const ValueKey('folder_picker_search_field'),
                             controller: _searchController,
                             focusNode: _searchFocus,
-                            hintText: l10n.searchHint,
-                            trailing: [
-                              MechanixIconButton.standard(
-                                icon: const ImageIcon(
-                                  AssetImage(FileIcons.close),
-                                ),
-                                onPressed: _stopSearch,
-                              ),
-                            ],
                             textInputAction: TextInputAction.search,
+                            cursorColor: colorScheme.primary,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: colorScheme.onSurface,
+                            ),
+                            contextMenuBuilder:
+                                MechanixTextFieldContextMenu.builder,
+                            decoration: searchFieldDecoration(
+                              context,
+                              hintText:
+                                  _dir == null
+                                      ? l10n.searchHint
+                                      : l10n.searchIn(
+                                        _title(l10n, locations),
+                                      ),
+                            ),
                             onChanged:
                                 (query) => setState(() => _query = query),
                           )
@@ -298,6 +325,17 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                             ),
                           ),
                 ),
+                if (_searching)
+                  MechanixIconButton.standard(
+                    key: const ValueKey('folder_picker_search_clear'),
+                    type: IconButtonType.rounded,
+                    icon: ImageIcon(
+                      const AssetImage(FileIcons.close),
+                      color: colorScheme.onSurface,
+                      size: 24,
+                    ),
+                    onPressed: _clearSearch,
+                  ),
                 if (!_searching)
                   MechanixIconButton.standard(
                     key: const ValueKey('folder_picker_search'),
@@ -311,7 +349,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                   ),
                 // New folder, inside a folder only (not on the locations
                 // list, or in a folder being moved).
-                if (_dir != null && !_isMovedFolder(_dir!))
+                if (!_searching && _dir != null && !_isMovedFolder(_dir!))
                   MechanixIconButton.standard(
                     key: const ValueKey('folder_picker_new_folder'),
                     type: IconButtonType.rounded,
@@ -326,6 +364,17 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
             ),
           ),
 
+          // Same inset line as the search screen, while searching.
+          if (_searching)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: MechanixDivider(
+                space: 1,
+                thickness: 1,
+                color: colorScheme.outline,
+              ),
+            ),
+
           /// Locations, or the open folder's contents
           Expanded(
             child: ScrollConfiguration(
@@ -334,42 +383,50 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
               ),
               child:
                   _dir == null
-                      ? ListView(
-                        children: [
-                          for (final location in locations.where(
-                            (l) => _matches(l.label),
+                      ? (visibleLocations.isEmpty
+                          ? SearchNoResults(
+                            title: l10n.noResultsFor(_query.trim()),
+                            subtitle: l10n.checkSpellingAndRetry,
+                          )
+                          : ListView(
+                            children: [
+                              for (final location in visibleLocations)
+                                _PickerRow(
+                                  icon: location.icon,
+                                  label: location.label,
+                                  query: _query,
+                                  isFolder: true,
+                                  onTap: () => _open(location.path),
+                                ),
+                            ],
                           ))
-                            _PickerRow(
-                              icon: location.icon,
-                              label: location.label,
-                              isFolder: true,
-                              onTap: () => _open(location.path),
-                            ),
-                        ],
-                      )
                       : _loading
                       ? const SizedBox.shrink()
-                      : _visibleEntries.isEmpty
-                      ? Center(
-                        child: Text(
-                          _query.isNotEmpty
-                              ? l10n.searchResults(0)
-                              : l10n.emptyFolderMessage,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      )
+                      : visibleEntries.isEmpty
+                      ? (_hasQuery
+                          ? SearchNoResults(
+                            title: l10n.noResultsFor(_query.trim()),
+                            subtitle: l10n.checkSpellingAndRetry,
+                          )
+                          : Center(
+                            child: Text(
+                              l10n.emptyFolderMessage,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ))
                       : ListView.builder(
-                        itemCount: _visibleEntries.length,
+                        itemCount: visibleEntries.length,
                         itemBuilder: (context, index) {
-                          final entity = _visibleEntries[index];
+                          final entity = visibleEntries[index];
                           final isFolder = entity is Directory;
                           final blocked =
                               isFolder && _isMovedFolder(entity.path);
                           return _PickerRow(
                             icon: isFolder ? FileIcons.folder : entity.iconPath,
                             label: p.basename(entity.path),
+                            query: _query,
                             isFolder: isFolder,
                             enabled: !blocked,
                             trailingText:
@@ -474,6 +531,9 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
 class _PickerRow extends StatelessWidget {
   final String icon;
   final String label;
+
+  /// Search text to highlight in [label].
+  final String query;
   final bool isFolder;
   final bool enabled;
   final String? trailingText;
@@ -482,6 +542,7 @@ class _PickerRow extends StatelessWidget {
   const _PickerRow({
     required this.icon,
     required this.label,
+    this.query = '',
     required this.isFolder,
     this.enabled = true,
     this.trailingText,
@@ -500,10 +561,10 @@ class _PickerRow extends StatelessWidget {
         gap: 16,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         leadingWidgets: [_IconTile(icon: icon)],
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        label: HighlightedName(
+          name: label,
+          query: query,
+          highlightColor: colorScheme.primary,
           style: theme.textTheme.titleMedium?.copyWith(
             color: colorScheme.onSurface,
           ),

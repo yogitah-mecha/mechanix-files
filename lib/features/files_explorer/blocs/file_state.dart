@@ -3,7 +3,6 @@ import 'package:file/file.dart';
 
 class FilesState extends Equatable {
   final bool loading;
-  final List<FileSystemEntity> fileSystemList;
   final String? error;
 
   final bool isCopyMode;
@@ -24,7 +23,6 @@ class FilesState extends Equatable {
 
   const FilesState({
     this.loading = false,
-    this.fileSystemList = const [],
     this.error,
 
     this.isCopyMode = false,
@@ -45,7 +43,6 @@ class FilesState extends Equatable {
 
   FilesState copyWith({
     bool? loading,
-    List<FileSystemEntity>? fileSystemList,
 
     /// Pass null to clear the error; leave out to keep it.
     Object? error = _keepError,
@@ -67,7 +64,6 @@ class FilesState extends Equatable {
   }) {
     return FilesState(
       loading: loading ?? this.loading,
-      fileSystemList: fileSystemList ?? this.fileSystemList,
       error: identical(error, _keepError) ? this.error : error as String?,
       isCopyMode: isCopyMode ?? this.isCopyMode,
       copiedPaths: copiedPaths ?? this.copiedPaths,
@@ -88,7 +84,6 @@ class FilesState extends Equatable {
   @override
   List<Object?> get props => [
     loading,
-    fileSystemList,
     isCopyMode,
     copiedPaths,
     error,

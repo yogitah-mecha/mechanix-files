@@ -15,7 +15,6 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
   FilesBloc({required this.fileRepository, required this.appSettingsRepository})
     : super(
         const FilesState(
-          fileSystemList: [],
           loading: false,
           error: null,
           conflictDestinationPath: '',
@@ -42,11 +41,6 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
     on<FetchFileDetails>(_onFetchFileDetails);
     on<ToggleHiddenFiles>(_onToggleHiddenFiles);
     on<ChangeSort>(_onChangeSort);
-
-    on<SearchFilesInDirectory>(_onSearchFilesInDirectory);
-    on<ClearSearchResults>((event, emit) {
-      emit(state.copyWith(fileSystemList: [], loading: false));
-    });
   }
 
   Future<void> _onInitializeFiles(
@@ -355,20 +349,6 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
 
   void _onCancelMoveMode(CancelMoveMode event, Emitter<FilesState> emit) {
     emit(state.copyWith(isMoveMode: false, movedPaths: []));
-  }
-
-  Future<void> _onSearchFilesInDirectory(
-    SearchFilesInDirectory event,
-    Emitter<FilesState> emit,
-  ) async {
-    emit(state.copyWith(loading: true, error: null));
-
-    try {
-      final results = await fileRepository.searchFiles(event.path, event.query);
-      emit(state.copyWith(fileSystemList: results, loading: false));
-    } catch (e) {
-      emit(state.copyWith(error: 'Search failed: $e', loading: false));
-    }
   }
 
   Future<void> _onFetchFileDetails(

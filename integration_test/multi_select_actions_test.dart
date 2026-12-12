@@ -1,8 +1,8 @@
-import 'package:ellipsized_text/ellipsized_text.dart';
 import 'package:file/memory.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/folder_picker_sheet.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/multiselect_actions_menu.dart';
@@ -37,9 +37,7 @@ void main() {
         final icon = widget.icon;
 
         return icon is ImageIcon &&
-
             icon.image is AssetImage &&
-
             (icon.image as AssetImage).assetName == assetPath;
       }).last;
     }
@@ -48,7 +46,7 @@ void main() {
     Finder itemTileFinder(String name) {
       return find.ancestor(
         of: find.byWidgetPredicate(
-          (widget) => widget is EllipsizedText && widget.text == name,
+          (widget) => widget is MiddleEllipsisText && widget.text == name,
         ),
         matching: find.byType(MechanixListTile),
       );

@@ -21,8 +21,8 @@ import 'package:mechanix_files/features/trash/presentation/trash.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/multiselect_actions_menu.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/name_sheet.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/paste_handler.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/search_dialog.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
+import 'package:mechanix_files/features/search/presentation/search_page.dart';
 import 'package:mechanix_files/features/trash/bloc/trash_bloc.dart';
 import 'package:mechanix_files/features/trash/bloc/trash_event.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
@@ -45,14 +45,10 @@ class FileExplorerPage extends StatefulWidget {
   final String? startPath;
   final List<FileItem> path;
 
-  /// Opens the search field once the start folder is loaded.
-  final bool startWithSearch;
-
   const FileExplorerPage({
     super.key,
     this.startPath,
     this.path = const [],
-    this.startWithSearch = false,
   });
 
   @override
@@ -67,8 +63,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
   final ValueNotifier<Set<String>> selectedPathsNotifier = ValueNotifier({});
 
-  final ValueNotifier<String> searchQuery = ValueNotifier('');
-  bool isSearching = false;
   final ValueNotifier<bool> hasSelectionNotifier = ValueNotifier(false);
   final ScrollController _scrollController = ScrollController();
 
@@ -82,7 +76,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
   final ValueNotifier<ExplorerMode> modeNotifier = ValueNotifier(
     ExplorerMode.browsing,
   );
-  final searchOverlayController = SearchOverlayController();
   final _focusNode = FocusNode();
 
   final Map<String, double> _scrollPositions = {};
@@ -97,10 +90,7 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     controller.getPathNotifier.addListener(_onPathChanged);
     controller.paginatedEntities.addListener(_onEntitiesChanged);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await _initializeExplorer();
-      if (mounted && widget.startWithSearch) onSearchPressed();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initializeExplorer());
 
     _openKeyboardAfterLoad();
   }
@@ -198,8 +188,6 @@ class FileExplorerPageState extends State<FileExplorerPage> {
 
   @override
   void dispose() {
-    searchQuery.dispose();
-    searchOverlayController.dispose();
 
     controller.getPathNotifier.removeListener(_onPathChanged);
     controller.paginatedEntities.removeListener(_onEntitiesChanged);
@@ -402,21 +390,10 @@ class FileExplorerPageState extends State<FileExplorerPage> {
               return ValueListenableBuilder<bool>(
                 valueListenable: selectionModeNotifier,
                 builder: (context, isSelectionMode, _) {
-                  return ValueListenableBuilder<List<FileSystemEntity>>(
-                    valueListenable: controller.paginatedEntities,
-                    builder: (context, entities, _) {
-                      return ExplorerBreadcrumbs(
-                        currentPath: currentPath,
-
-                        /// selection
-                        selectionCount: selectedPaths.length,
-                        isSelectionMode: isSelectionMode,
-
-                        /// search mode
-                        isSearching: isSearching,
-                        searchCount: controller.filteredEntities.length,
-                      );
-                    },
+                  return ExplorerBreadcrumbs(
+                    currentPath: currentPath,
+                    selectionCount: selectedPaths.length,
+                    isSelectionMode: isSelectionMode,
                   );
                 },
               );
@@ -445,39 +422,21 @@ class FileExplorerPageState extends State<FileExplorerPage> {
     );
   }
 
-  void onSearchPressed() {
-    setState(() {
-      isSearching = true;
-    });
-
-    searchOverlayController.show(
-      context,
-      searchQuery: searchQuery,
-      onClear: () {
-        clearSearch();
-      },
-
-      onSearch: (query) {
-        if (query.trim().length > 2) {
-          controller.search(query.trim());
-        } else if (query.isEmpty) {
-          controller.reload();
-        }
-      },
+  /// Opens search for the current folder (not its subfolders). A folder
+  /// picked there is opened here.
+  Future<void> onSearchPressed() async {
+    final folder = await Navigator.of(context).push<Directory>(
+      MaterialPageRoute(
+        builder:
+            (_) => SearchPage(
+              rootPath: controller.getCurrentPath,
+              controller: controller,
+              explorerState: this,
+            ),
+      ),
     );
-  }
-
-  void clearSearch() {
-    setState(() {
-      isSearching = false;
-      searchQuery.value = '';
-    });
-
-    // safely remove overlay if still mounted
-    searchOverlayController.hide();
-
-    // Reload directory content when clearing search
-    controller.search('');
+    if (!mounted || folder == null) return;
+    await controller.openDirectory(folder);
   }
 
   /// Shows the details sheet of [path].

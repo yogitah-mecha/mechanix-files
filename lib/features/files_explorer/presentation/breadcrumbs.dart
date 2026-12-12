@@ -7,16 +7,12 @@ class ExplorerBreadcrumbs extends StatelessWidget {
   final String currentPath;
   final int selectionCount;
   final bool isSelectionMode;
-  final bool isSearching;
-  final int searchCount;
 
   const ExplorerBreadcrumbs({
     super.key,
     required this.currentPath,
     required this.selectionCount,
     required this.isSelectionMode,
-    required this.isSearching,
-    required this.searchCount,
   });
 
   @override
@@ -44,14 +40,6 @@ class ExplorerBreadcrumbs extends StatelessWidget {
           style: headerStyle,
         );
       }
-    }
-
-    /// ---------------- SEARCH MODE HEADER ----------------
-    if (isSearching) {
-      return Text(
-        AppLocalizations.of(context)!.searchResults(searchCount),
-        style: headerStyle,
-      );
     }
 
     /// ---------------- CURRENT FOLDER ----------------

@@ -32,7 +32,6 @@ class ExplorerListSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.findAncestorStateOfType<FileExplorerPageState>();
-    final isSearching = state?.isSearching ?? false;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -48,31 +47,27 @@ class ExplorerListSection extends StatelessWidget {
                 if (entities.isEmpty) {
                   final l10n = AppLocalizations.of(context)!;
 
-                  // No search results, or an empty folder with a hint.
+                  // An empty folder, with a hint.
                   return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          isSearching
-                              ? l10n.emptySearchResultsMessage
-                              : l10n.emptyFolderMessage,
+                          l10n.emptyFolderMessage,
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: colorScheme.onSurface,
                             fontFamily: MechanixFontFamily.geist,
                             fontWeight: FontWeight.w300,
                           ),
                         ),
-                        if (!isSearching) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.emptyFolderHint,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontFamily: MechanixFontFamily.geist,
-                            ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.emptyFolderHint,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontFamily: MechanixFontFamily.geist,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   );
@@ -102,12 +97,7 @@ class ExplorerListSection extends StatelessWidget {
                         ), // spacing between items
                         child: GestureDetector(
                           onSecondaryTap:
-                              () => _handleContextMenu(
-                                context,
-                                entity,
-                                state,
-                                isSearching,
-                              ),
+                              () => _handleContextMenu(context, entity, state),
                           child: MechanixListTile(
                             selected: isNew || isSelected,
                             selectedColor: colorScheme.surfaceContainerHigh,
@@ -126,7 +116,7 @@ class ExplorerListSection extends StatelessWidget {
                                       (_) =>
                                           state?.toggleSelection(entity.path),
                                 ),
-                              _FileIconTile(icon: entity.iconPath),
+                              FileIconTile(icon: entity.iconPath),
                             ],
 
                             /// Title + Date
@@ -149,20 +139,12 @@ class ExplorerListSection extends StatelessWidget {
                                 ),
                             ],
                             onLongPress:
-                                () => _handleContextMenu(
-                                  context,
-                                  entity,
-                                  state,
-                                  isSearching,
-                                ),
+                                () =>
+                                    _handleContextMenu(context, entity, state),
                             onTap: () async {
                               if (isSelectionMode) {
                                 state?.toggleSelection(entity.path);
                                 return;
-                              }
-
-                              if (isSearching) {
-                                state?.clearSearch();
                               }
 
                               if (FileManager.isDirectory(entity)) {
@@ -196,12 +178,7 @@ class ExplorerListSection extends StatelessWidget {
     BuildContext context,
     FileSystemEntity entity,
     FileExplorerPageState? state,
-    bool isSearching,
   ) {
-    if (isSearching) {
-      state?.clearSearch();
-    }
-
     if (state == null) return;
 
     showSingleSelectActionsSheet(
@@ -214,18 +191,18 @@ class ExplorerListSection extends StatelessWidget {
 }
 
 /// A file or folder icon on a small square tile, as in the design.
-class _FileIconTile extends StatelessWidget {
+class FileIconTile extends StatelessWidget {
   final String icon;
 
-  const _FileIconTile({required this.icon});
+  const FileIconTile({super.key, required this.icon});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      width: 36,
-      height: 36,
+      width: 40,
+      height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHigh,
@@ -233,7 +210,7 @@ class _FileIconTile extends StatelessWidget {
       ),
       child: ImageIcon(
         AssetImage(icon),
-        size: 20,
+        size: 24,
         color: colorScheme.onSurface,
       ),
     );

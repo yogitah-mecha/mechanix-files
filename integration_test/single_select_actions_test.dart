@@ -1,4 +1,4 @@
-import 'package:ellipsized_text/ellipsized_text.dart';
+import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:file/memory.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
@@ -43,7 +43,7 @@ void main() {
   Finder findItem(String name) {
     return find.byWidgetPredicate(
       (widget) =>
-          (widget is EllipsizedText && widget.text == name) ||
+          (widget is MiddleEllipsisText && widget.text == name) ||
           (widget is Text && widget.data == name),
     );
   }

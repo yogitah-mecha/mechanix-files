@@ -25,7 +25,6 @@ class TrashListSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.findAncestorStateOfType<FileExplorerPageState>();
-    final isSearching = state?.isSearching ?? false;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -36,9 +35,7 @@ class TrashListSection extends StatelessWidget {
           // Show message if folder is empty
           return Center(
             child: Text(
-              isSearching
-                  ? AppLocalizations.of(context)!.emptySearchResultsMessage
-                  : AppLocalizations.of(context)!.emptyFolderMessage,
+              AppLocalizations.of(context)!.emptyFolderMessage,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),

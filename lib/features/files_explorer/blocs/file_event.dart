@@ -129,11 +129,3 @@ class ChangeSort extends FilesEvent {
 
 class CancelExtractMode extends FilesEvent {}
 
-class SearchFilesInDirectory extends FilesEvent {
-  final String path;
-  final String query;
-
-  SearchFilesInDirectory(this.path, this.query);
-}
-
-class ClearSearchResults extends FilesEvent {}

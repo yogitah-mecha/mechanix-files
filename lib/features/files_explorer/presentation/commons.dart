@@ -59,10 +59,6 @@ Future<void> handleFileTap(
     return;
   }
 
-  if (state?.isSearching == true) {
-    state?.clearSearch(); // will reset and remove overlay
-  }
-
   // Default (or last chosen) app, without the app chooser.
   if (tryDefaultApp && await OpenWithService.openDefault(fullPath)) {
     if (context.mounted) {

@@ -117,8 +117,6 @@ class TrashPageState extends State<TrashPage> {
             currentPath: currentPath,
             selectionCount: 0,
             isSelectionMode: false,
-            isSearching: false,
-            searchCount: 0,
           ),
         ),
 

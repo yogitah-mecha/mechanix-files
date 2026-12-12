@@ -28,7 +28,6 @@
   "readable" : "Readable",
   "writable" : "Writable",
   "hidden" : "Hidden",
-  "emptySearchResultsMessage": "No matching results found",
   "emptyFolderMessage": "This folder is empty",
   "emptyFolderHint": "Paste or create files here",
   "selectAll" : "Select all",
@@ -36,6 +35,47 @@
   "sortName": "Name",
   "dateModified": "Date modified",
   "apply": "Apply",
+  "recentSearches": "Recent",
+  "clearAll": "Clear all",
+  "checkSpellingAndRetry": "Check spelling and retry",
+  "searchTagPdf": "PDFs",
+  "searchTagImages": "Images",
+  "searchTagAudio": "Audio",
+  "searchTagVideo": "Videos",
+  "searchTagDocs": "Docs",
+  "searchTagZip": "Archives",
+  "searchIn": "Search in {folder}",
+  "@searchIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "noTagsMatch": "No tags match \"{tag}\"",
+  "@noTagsMatch": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "noResultsFor": "No results found for '{query}'",
+  "@noResultsFor": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noResultsIn": "No results in {name}",
+  "@noResultsIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "itemsSelected": "{count, plural, =1{1 item selected} other{{count} items selected}}",
   "@itemsSelected": {
     "placeholders": {
@@ -274,14 +314,6 @@
     }
   },
   "noItemsCopied": "No items were copied",
-  "searchResults": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
-  "@searchResults": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "itemCountWithSize": "{count, plural, =1{1 item} other{{count} items}} · {size}",
   "@itemCountWithSize": {
     "placeholders": {

@@ -96,9 +96,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hidden => 'Hidden';
 
   @override
-  String get emptySearchResultsMessage => 'No matching results found';
-
-  @override
   String get emptyFolderMessage => 'This folder is empty';
 
   @override
@@ -118,6 +115,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get apply => 'Apply';
+
+  @override
+  String get recentSearches => 'Recent';
+
+  @override
+  String get clearAll => 'Clear all';
+
+  @override
+  String get checkSpellingAndRetry => 'Check spelling and retry';
+
+  @override
+  String get searchTagPdf => 'PDFs';
+
+  @override
+  String get searchTagImages => 'Images';
+
+  @override
+  String get searchTagAudio => 'Audio';
+
+  @override
+  String get searchTagVideo => 'Videos';
+
+  @override
+  String get searchTagDocs => 'Docs';
+
+  @override
+  String get searchTagZip => 'Archives';
+
+  @override
+  String searchIn(String folder) {
+    return 'Search in $folder';
+  }
+
+  @override
+  String noTagsMatch(String tag) {
+    return 'No tags match \"$tag\"';
+  }
+
+  @override
+  String noResultsFor(String query) {
+    return 'No results found for \'$query\'';
+  }
+
+  @override
+  String noResultsIn(String name) {
+    return 'No results in $name';
+  }
 
   @override
   String itemsSelected(int count) {
@@ -461,18 +505,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noItemsCopied => 'No items were copied';
-
-  @override
-  String searchResults(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-      zero: 'No items',
-    );
-    return '$_temp0';
-  }
 
   @override
   String itemCountWithSize(int count, String size) {

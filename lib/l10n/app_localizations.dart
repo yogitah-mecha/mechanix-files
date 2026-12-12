@@ -268,12 +268,6 @@ abstract class AppLocalizations {
   /// **'Hidden'**
   String get hidden;
 
-  /// No description provided for @emptySearchResultsMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'No matching results found'**
-  String get emptySearchResultsMessage;
-
   /// No description provided for @emptyFolderMessage.
   ///
   /// In en, this message translates to:
@@ -315,6 +309,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply'**
   String get apply;
+
+  /// No description provided for @recentSearches.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentSearches;
+
+  /// No description provided for @clearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearAll;
+
+  /// No description provided for @checkSpellingAndRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Check spelling and retry'**
+  String get checkSpellingAndRetry;
+
+  /// No description provided for @searchTagPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs'**
+  String get searchTagPdf;
+
+  /// No description provided for @searchTagImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get searchTagImages;
+
+  /// No description provided for @searchTagAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get searchTagAudio;
+
+  /// No description provided for @searchTagVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get searchTagVideo;
+
+  /// No description provided for @searchTagDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'Docs'**
+  String get searchTagDocs;
+
+  /// No description provided for @searchTagZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Archives'**
+  String get searchTagZip;
+
+  /// No description provided for @searchIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in {folder}'**
+  String searchIn(String folder);
+
+  /// No description provided for @noTagsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags match \"{tag}\"'**
+  String noTagsMatch(String tag);
+
+  /// No description provided for @noResultsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'No results found for \'{query}\''**
+  String noResultsFor(String query);
+
+  /// No description provided for @noResultsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No results in {name}'**
+  String noResultsIn(String name);
 
   /// No description provided for @itemsSelected.
   ///
@@ -741,12 +813,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No items were copied'**
   String get noItemsCopied;
-
-  /// No description provided for @searchResults.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No items} =1{1 item} other{{count} items}}'**
-  String searchResults(int count);
 
   /// No description provided for @itemCountWithSize.
   ///

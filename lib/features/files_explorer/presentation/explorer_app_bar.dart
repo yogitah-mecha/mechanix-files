@@ -78,7 +78,7 @@ class ExplorerAppBarActions extends StatelessWidget {
               ValueListenableBuilder(
                 valueListenable: state.controller.paginatedEntities,
                 builder: (context, entities, _) {
-                  final canSearch = entities.isNotEmpty || state.isSearching;
+                  final canSearch = entities.isNotEmpty;
                   return MechanixIconButton.standard(
                     key: const ValueKey('explorer_search_button'),
                     type: IconButtonType.rounded,

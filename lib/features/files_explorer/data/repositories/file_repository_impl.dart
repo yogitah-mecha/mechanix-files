@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:file/file.dart';
-import 'package:mechanix_files/core/constants/app_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/conflict_resolution_strategy.dart';
@@ -271,57 +270,5 @@ class FileRepositoryImpl implements FileRepository {
 
     final dirExists = await _fs.directory(path).exists();
     return dirExists;
-  }
-
-  /// Recursively searches for files and directories matching a query string,
-  /// starting from a given root path, up to a limited depth.
-  ///
-  /// This method performs a **breadth-first search (BFS)** using a queue to avoid
-  /// deep recursion. It only searches up to [maxDepth] levels below [rootPath].
-  ///
-  /// - [rootPath]: The directory path to start searching from.
-  /// - [query]: The search term (case-insensitive).
-  ///
-  /// Returns a [List] of [FileSystemEntity] objects (files or directories)
-  /// whose names contain the query string.
-  @override
-  Future<List<FileSystemEntity>> searchFiles(
-    String rootPath,
-    String query,
-  ) async {
-    final dir = _fs.directory(rootPath);
-    final q = query.toLowerCase();
-    final results = <FileSystemEntity>[];
-
-    if (!await dir.exists()) return results;
-
-    final queue = <MapEntry<Directory, int>>[MapEntry(dir, 0)];
-
-    while (queue.isNotEmpty) {
-      final current = queue.removeAt(0);
-      final currentDir = current.key;
-      final depth = current.value;
-
-      if (depth > AppConstants.searchMaxDepth) continue;
-
-      try {
-        await for (final entity in currentDir.list(followLinks: false)) {
-          final name = p.basename(entity.path);
-
-          if (name.startsWith('.')) continue;
-
-          if (name.toLowerCase().contains(q)) {
-            results.add(entity);
-          }
-
-          if (entity is Directory) {
-            queue.add(MapEntry(entity, depth + 1));
-          }
-        }
-      } catch (e, st) {
-        AppLogger.e("Error while listing ${currentDir.path}: $e\n$st");
-      }
-    }
-    return results;
   }
 }

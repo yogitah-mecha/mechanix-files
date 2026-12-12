@@ -3,7 +3,6 @@ import 'package:file/memory.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/conflict_resolution_strategy.dart';
 import 'package:mechanix_files/features/files_explorer/data/repositories/file_repository_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
 
 void main() {
   late MemoryFileSystem fs;
@@ -153,38 +152,6 @@ void main() {
       expect(exists, false);
     });
 
-    test('searchFiles finds matching files', () async {
-      fs.file('/root/test1.txt').createSync(recursive: true);
-      fs.file('/root/demo.txt').createSync(recursive: true);
-
-      final result = await repo.searchFiles('/root', 'test');
-
-      expect(result.length, 1);
-      expect(p.basename(result.first.path), 'test1.txt');
-    });
-
-    test('searchFiles ignores hidden files', () async {
-      fs.file('/root/.hidden.txt').createSync(recursive: true);
-
-      final result = await repo.searchFiles('/root', 'hidden');
-
-      expect(result, isEmpty);
-    });
-
-    test('searchFiles respects max depth', () async {
-      fs.file('/root/a/b/c/deep.txt').createSync(recursive: true);
-
-      final result = await repo.searchFiles('/root', 'deep');
-
-      expect(result, isEmpty);
-    });
-
-    test('searchFiles returns empty for invalid root', () async {
-      final result = await repo.searchFiles('/invalid', 'test');
-
-      expect(result, isEmpty);
-    });
-
     test(
       'getPaginatedFileSystemList returns empty when directory does not exist',
       () async {
@@ -300,31 +267,6 @@ void main() {
       final exists = await repo.entityExists('/folder');
 
       expect(exists, true);
-    });
-
-    test('searchFiles finds matching directories', () async {
-      fs.directory('/root/test_folder').createSync(recursive: true);
-
-      final result = await repo.searchFiles('/root', 'test');
-
-      expect(result.length, 1);
-      expect(p.basename(result.first.path), 'test_folder');
-    });
-
-    test('searchFiles is case insensitive', () async {
-      fs.file('/root/TestFile.txt').createSync(recursive: true);
-
-      final result = await repo.searchFiles('/root', 'testfile');
-
-      expect(result.length, 1);
-    });
-
-    test('searchFiles searches nested directories within max depth', () async {
-      fs.file('/root/a/b/file.txt').createSync(recursive: true);
-
-      final result = await repo.searchFiles('/root', 'file');
-
-      expect(result.length, 1);
     });
 
     test('createFolder does not fail if folder already exists', () async {
