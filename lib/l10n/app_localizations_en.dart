@@ -117,6 +117,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apply => 'Apply';
 
   @override
+  String get crop => 'Crop';
+
+  @override
+  String get rotate => 'Rotate';
+
+  @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get discardChangesMessage => 'Your edit will be lost.';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get imageEditFailed => 'Couldn\'t save the edited image';
+
+  @override
+  String get cantShowImage => 'Can\'t show this image';
+
+  @override
+  String get imageFileEmpty => 'Image file is empty';
+
+  @override
+  String savedAs(String name) {
+    return 'Saved as $name';
+  }
+
+  @override
   String get recentSearches => 'Recent';
 
   @override

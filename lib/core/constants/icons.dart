@@ -47,4 +47,6 @@ class FileIcons {
   static const String mobile = 'assets/images/mobile.png';
   static const String sort = 'assets/images/sort.png';
   static const String searchRecent = 'assets/images/search_recent.png';
+  static const String crop = 'assets/images/crop.png';
+  static const String rotate = 'assets/images/rotate.png';
 }

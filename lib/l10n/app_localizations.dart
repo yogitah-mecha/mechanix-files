@@ -310,6 +310,66 @@ abstract class AppLocalizations {
   /// **'Apply'**
   String get apply;
 
+  /// No description provided for @crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get crop;
+
+  /// No description provided for @rotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get rotate;
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardChangesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your edit will be lost.'**
+  String get discardChangesMessage;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @imageEditFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the edited image'**
+  String get imageEditFailed;
+
+  /// No description provided for @cantShowImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t show this image'**
+  String get cantShowImage;
+
+  /// No description provided for @imageFileEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Image file is empty'**
+  String get imageFileEmpty;
+
+  /// No description provided for @savedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {name}'**
+  String savedAs(String name);
+
   /// No description provided for @recentSearches.
   ///
   /// In en, this message translates to:
