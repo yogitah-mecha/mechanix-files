@@ -508,6 +508,139 @@ void main() {
       expect(file.existsSync(), isTrue);
       expect(io.File('${to.path}/a.txt').existsSync(), isFalse);
     }, skip: skip);
+
+    test('keeps dates and the run permission', () async {
+      final when = DateTime(2024, 5, 6, 7, 8, 9);
+      final script = io.File('${from.path}/folder/run.sh')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('echo hi')
+        ..setLastModifiedSync(when);
+      io.Process.runSync('chmod', ['755', script.path]);
+      io.Process.runSync('touch', ['-m', '-d', '2023-01-02 03:04:05', '${from.path}/folder']);
+      final folderDate = io.Directory('${from.path}/folder').statSync().modified;
+      final progress = CopyProgress();
+      addTearDown(progress.dispose);
+
+      await repo.moveEntities(['${from.path}/folder'], to.path, progress: progress);
+
+      final moved = io.File('${to.path}/folder/run.sh').statSync();
+      expect(moved.modified, when);
+      expect(moved.mode & 0x1ff, 0x1ed); // 755
+      expect(io.Directory('${to.path}/folder').statSync().modified, folderDate);
+    }, skip: skip);
+
+    test('links move as links', () async {
+      io.File('${from.path}/folder/b.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('world');
+      io.Link('${from.path}/folder/to_b').createSync('b.txt');
+
+      await repo.moveEntities(['${from.path}/folder'], to.path);
+
+      expect(io.Link('${to.path}/folder/to_b').targetSync(), 'b.txt');
+      expect(io.Directory('${from.path}/folder').existsSync(), isFalse);
+    }, skip: skip);
+
+    test('an item it can\'t copy stops the move; nothing is lost', () async {
+      final folder = io.Directory('${from.path}/folder')..createSync();
+      io.File('${folder.path}/b.txt').writeAsStringSync('world');
+      io.Process.runSync('mkfifo', ['${folder.path}/pipe']);
+      final old = io.File('${to.path}/folder/old.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('old');
+
+      await expectLater(
+        repo.moveEntities([folder.path], to.path),
+        throwsA(isA<TransferException>()),
+      );
+
+      expect(io.File('${folder.path}/b.txt').existsSync(), isTrue);
+      expect(old.readAsStringSync(), 'old');
+      expect(to.listSync().map((e) => e.path.split('/').last), ['folder']);
+    }, skip: skip);
+  });
+
+  group('replace', () {
+    late MemoryFileSystem fs;
+    late FileRepositoryImpl repo;
+
+    setUp(() {
+      fs = MemoryFileSystem();
+      repo = FileRepositoryImpl(fs: fs);
+    });
+
+    List<String> names(String folder) => [
+      for (final entity in fs.directory(folder).listSync())
+        entity.basename,
+    ];
+
+    test('a copy swaps in the new item, leaving no partial files', () async {
+      fs.file('/src/a.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('new');
+      fs.file('/dest/a.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('old');
+
+      await repo.copyEntities(['/src/a.txt'], '/dest');
+
+      expect(fs.file('/dest/a.txt').readAsStringSync(), 'new');
+      expect(names('/dest'), ['a.txt']);
+    });
+
+    test('a move within one storage replaces the old item', () async {
+      fs.file('/src/a.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('new');
+      fs.file('/dest/a.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('old');
+
+      await repo.moveEntities(['/src/a.txt'], '/dest');
+
+      expect(fs.file('/dest/a.txt').readAsStringSync(), 'new');
+      expect(fs.file('/src/a.txt').existsSync(), isFalse);
+      expect(names('/dest'), ['a.txt']);
+    });
+
+    test('a folder holding the item being moved isn\'t replaced', () async {
+      fs.file('/x/foo/foo/f.txt').createSync(recursive: true);
+
+      await expectLater(
+        repo.moveEntities(['/x/foo/foo'], '/x'),
+        throwsA(isA<ReplacesSourceException>()),
+      );
+      await expectLater(
+        repo.copyEntities(['/x/foo/foo'], '/x'),
+        throwsA(isA<ReplacesSourceException>()),
+      );
+      expect(fs.file('/x/foo/foo/f.txt').existsSync(), isTrue);
+    });
+
+    test('a copy with progress keeps the modified date', () async {
+      final when = DateTime(2024, 5, 6, 7, 8, 9);
+      fs.file('/src/a.txt')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('hello')
+        ..setLastModifiedSync(when);
+      fs.directory('/dest').createSync();
+      final progress = CopyProgress();
+      addTearDown(progress.dispose);
+
+      await repo.copyEntities(['/src/a.txt'], '/dest', progress: progress);
+
+      expect(fs.file('/dest/a.txt').lastModifiedSync(), when);
+    });
+
+    test('links are copied as links, broken ones too', () async {
+      fs.directory('/src/dir').createSync(recursive: true);
+      fs.link('/src/dir/to_gone').createSync('gone.txt');
+      fs.directory('/dest').createSync();
+
+      await repo.copyEntities(['/src/dir'], '/dest');
+
+      expect(fs.link('/dest/dir/to_gone').targetSync(), 'gone.txt');
+    });
   });
 }
 

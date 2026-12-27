@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:file/file.dart' show FileSystemEntityType;
 import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/services/open_with_service.dart';
@@ -28,12 +29,16 @@ class SingleSelectActionsMenu extends StatelessWidget {
   final FileExplorerPageState state;
   final VoidCallback closeSingleSelectActionsSheet;
 
+  /// False if [path] can't leave its folder: moving actions are disabled.
+  final bool canMove;
+
   const SingleSelectActionsMenu({
     super.key,
     required this.path,
     required this.controller,
     required this.state,
     required this.closeSingleSelectActionsSheet,
+    this.canMove = true,
   });
 
   @override
@@ -48,21 +53,21 @@ class SingleSelectActionsMenu extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final fs = AppFileSystem.instance;
-    final isFile = fs.isFileSync(path);
     final close = closeSingleSelectActionsSheet;
     final inTrash = _isInTrash(path);
-    // As in Dolphin: an item its folder won't let go of can't be moved.
-    final canMove = canWritePath(p.dirname(path));
+    // Read at folder load, not while drawing.
+    final info = controller.infoOf(path);
+    final isFile =
+        info == null
+            ? !fs.isDirectorySync(path)
+            : info.type != FileSystemEntityType.directory;
 
     // "16 Mar 2026 · 2.4 MB" (no size for folders).
-    String subtitle = '';
-    try {
-      final stat = fs.statSync(path);
-      final date = utils.formatModifiedTime(context, stat.modified);
+    var subtitle = '';
+    if (info != null) {
+      final date = utils.formatModifiedTime(context, info.modified);
       subtitle =
-          isFile ? '$date · ${utils.formatBytesDecimal(stat.size)}' : date;
-    } catch (_) {
-      // Unreadable: no subtitle.
+          isFile ? '$date · ${utils.formatBytesDecimal(info.size)}' : date;
     }
 
     Widget item({
@@ -201,8 +206,10 @@ class SingleSelectActionsMenu extends StatelessWidget {
                         onTap: () async {
                           close();
                           final result = await OpenWithService.openWith(path);
-                          if (result != OpenWithResult.failed || !state.mounted)
+                          if (result != OpenWithResult.failed ||
+                              !state.mounted) {
                             return;
+                          }
 
                           // No other app: use the app's own preview when it has one.
                           if (hasInAppPreview(path)) {
@@ -269,15 +276,18 @@ bool _isInTrash(String path) =>
     TrashLocations.isTrashPath(path, dataHome: LocalTrashSystem().dataHome);
 
 /// Opens the menu for [path].
-void showSingleSelectActionsSheet(
+Future<void> showSingleSelectActionsSheet(
   BuildContext context, {
   required String path,
   required FileManagerController controller,
   required FileExplorerPageState state,
-}) {
+}) async {
+  // Checked before the sheet opens.
+  final canMove = await canMoveFrom([path]);
+  if (!context.mounted || !state.mounted) return;
   state.selectedPathsNotifier.value = {path};
 
-  MechanixBottomSheet.showModal<void>(
+  await MechanixBottomSheet.showModal<void>(
     context: context,
     useRootNavigator: true,
     showDragHandle: true,
@@ -286,6 +296,7 @@ void showSingleSelectActionsSheet(
         path: path,
         controller: controller,
         state: state,
+        canMove: canMove,
         closeSingleSelectActionsSheet: () => Navigator.pop(sheetContext),
       );
     },

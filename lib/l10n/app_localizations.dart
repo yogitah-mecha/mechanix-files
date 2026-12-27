@@ -598,6 +598,12 @@ abstract class AppLocalizations {
   /// **'Move cancelled'**
   String get moveCancelled;
 
+  /// No description provided for @locationCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location copied'**
+  String get locationCopied;
+
   /// No description provided for @readyToPaste.
   ///
   /// In en, this message translates to:
@@ -999,6 +1005,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can\'t move {name}'**
   String cantMoveNamed(String name);
+
+  /// No description provided for @cantReplaceHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t replace {name}: the item is inside it'**
+  String cantReplaceHolder(String name);
 
   /// No description provided for @cantExtractHere.
   ///

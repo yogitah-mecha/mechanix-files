@@ -6,7 +6,7 @@ import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
+import 'package:mechanix_files/core/utils/folder_size.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/sort_sheet.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
@@ -55,8 +55,15 @@ class FolderActionsMenu extends StatefulWidget {
 class _FolderActionsMenuState extends State<FolderActionsMenu> {
   late final String _path = widget.controller.getCurrentPath;
 
-  /// Total size of the folder, worked out in the background.
-  late final Future<int?> _size = loadFolderSize(_path);
+  /// Folder size, counted in the background; stopped when the menu closes.
+  late final _sizeTask = FolderSizeTask(_path);
+  late final Future<int?> _size = _sizeTask.result;
+
+  @override
+  void dispose() {
+    _sizeTask.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

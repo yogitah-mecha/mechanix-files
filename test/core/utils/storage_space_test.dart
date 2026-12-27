@@ -13,14 +13,6 @@ void main() {
 
     test('a full storage is noSpace', () {
       expect(FileErrorKind.of(withErrno(28)), FileErrorKind.noSpace);
-      // As the files bloc keeps it, in text.
-      expect(
-        FileErrorKind.of(
-          'Failed to copy: FileSystemException: Cannot write, path = \'/x\' '
-          '(OS Error: No space left on device, errno = 28)',
-        ),
-        FileErrorKind.noSpace,
-      );
     });
 
     test('permission denied, not permitted and read-only are noPermission',
@@ -28,22 +20,26 @@ void main() {
       expect(FileErrorKind.of(withErrno(13)), FileErrorKind.noPermission);
       expect(FileErrorKind.of(withErrno(1)), FileErrorKind.noPermission);
       expect(FileErrorKind.of(withErrno(30)), FileErrorKind.noPermission);
-      expect(
-        FileErrorKind.of(
-          'Failed to move: (OS Error: Permission denied, errno = 13)',
-        ),
-        FileErrorKind.noPermission,
-      );
     });
 
-    test('anything else is other', () {
+    test('an error passed on with its code', () {
+      expect(FileErrorKind.of(const _Passed(28)), FileErrorKind.noSpace);
+      expect(FileErrorKind.of(const _Passed(13)), FileErrorKind.noPermission);
+      expect(FileErrorKind.of(const _Passed(null)), FileErrorKind.other);
+    });
+
+    test('anything else is other, whatever its text says', () {
       expect(FileErrorKind.of(withErrno(2)), FileErrorKind.other);
-      expect(FileErrorKind.of('Failed to copy: timeout'), FileErrorKind.other);
+      expect(
+        FileErrorKind.of(Exception('No space left on device, errno = 28')),
+        FileErrorKind.other,
+      );
     });
   });
 
   group('mount table', () {
-    const table = '''
+    // Raw: /proc/self/mounts writes a space as the four characters \040.
+    const table = r'''
 /dev/mmcblk0p2 / ext4 rw,relatime 0 0
 tmpfs /run tmpfs rw 0 0
 gvfsd-fuse /run/user/1000/gvfs fuse.gvfsd-fuse rw 0 0
@@ -97,4 +93,11 @@ server:/share /mnt/nfs nfs4 rw 0 0
       expect(canWritePath('/no/such/folder'), isFalse);
     });
   }, skip: !io.Platform.isLinux);
+}
+
+class _Passed implements ErrorWithCode {
+  const _Passed(this.errorCode);
+
+  @override
+  final int? errorCode;
 }

@@ -17,4 +17,7 @@ class Errno {
 
   /// EROFS: read-only storage.
   static const int readOnly = 30;
+
+  /// EOPNOTSUPP: not supported here, e.g. links on FAT.
+  static const int notSupported = 95;
 }

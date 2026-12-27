@@ -97,10 +97,18 @@ class ContinueMoveWithConflictResolution extends FilesEvent {
   final String destinationPath;
   final ConflictResolutionStrategy strategy;
 
+  /// Completed when this move ends, however it ends.
+  final Completer<void>? completer;
+
+  /// Progress and CANCEL for a move to another storage.
+  final CopyProgress? progress;
+
   ContinueMoveWithConflictResolution({
     required this.sourcePaths,
     required this.destinationPath,
     required this.strategy,
+    this.completer,
+    this.progress,
   });
 }
 

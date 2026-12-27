@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:mechanix_files/core/utils/app_logger.dart';
 import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
@@ -9,7 +8,6 @@ import 'package:mechanix_files/features/files_explorer/controllers/file_manager_
 import 'package:mechanix_files/features/files_explorer/data/models/conflict_resolution_strategy.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/copy_progress.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/conflict_sheet.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -76,8 +74,6 @@ class PasteHandler {
       final l10n = AppLocalizations.of(context)!;
       final completer = Completer<void>();
 
-      totalMovedCount = 1;
-
       final bar = PasteProgressBar(
         context,
         (percent) => l10n.movingItems(1, percent),
@@ -95,28 +91,20 @@ class PasteHandler {
       final cancelled = bar.cancelled;
       bar.close();
       if (!context.mounted || outcome == PasteOutcome.conflicts) return;
-      if (outcome == PasteOutcome.failed) {
-        // The error listener shows "Couldn't move the items".
-        totalMovedCount = null;
-        return;
-      }
+      // Failed: the error listener shows it.
+      if (outcome == PasteOutcome.failed) return;
 
       if (cancelled) {
         showAppSnackbar(context, l10n.moveCancelled);
-      } else if (totalMovedCount != null && totalMovedCount! > 0) {
+      } else if (bloc.state.pastedCount > 0) {
         if (onMoved != null) {
           onMoved(1);
         } else {
-          showAppSnackbar(context, AppLocalizations.of(context)!.itemsMoved(1));
+          showAppSnackbar(context, l10n.itemsMoved(1));
         }
       } else {
-        showAppSnackbar(
-          context,
-          AppLocalizations.of(context)!.noItemsMoved,
-        );
+        showAppSnackbar(context, l10n.noItemsMoved);
       }
-      totalMovedCount = null;
-
       return;
     }
 
@@ -143,7 +131,6 @@ class PasteHandler {
         return;
       }
 
-      totalMovedCount = movePathCount;
       final l10n = AppLocalizations.of(context)!;
       final completer = Completer<void>();
       final bar = PasteProgressBar(
@@ -163,11 +150,8 @@ class PasteHandler {
       final cancelled = bar.cancelled;
       bar.close();
       if (!context.mounted || outcome == PasteOutcome.conflicts) return;
-      if (outcome == PasteOutcome.failed) {
-        // The cut items stay ready to paste, to try again.
-        totalMovedCount = null;
-        return;
-      }
+      // Failed: the cut items stay, to try again.
+      if (outcome == PasteOutcome.failed) return;
 
       bloc.add(CancelMoveMode());
       reload();
@@ -179,8 +163,6 @@ class PasteHandler {
       } else {
         showAppSnackbar(context, l10n.itemsMoved(movePathCount));
       }
-
-      totalMovedCount = null;
       return;
     }
 
@@ -203,10 +185,8 @@ class PasteHandler {
         return;
       }
 
-
       final completer = Completer<void>();
       final copyPathCount = state.copiedPaths.length;
-      totalCopiedCount = copyPathCount;
 
       final bar = PasteProgressBar(
         context,
@@ -233,7 +213,6 @@ class PasteHandler {
       if (!context.mounted || outcome == PasteOutcome.conflicts) return;
       if (outcome == PasteOutcome.failed) {
         // The copied items stay ready to paste, to try again.
-        totalCopiedCount = null;
         reload();
         return;
       }
@@ -245,8 +224,6 @@ class PasteHandler {
         context,
         cancelled ? l10n.copyCancelled : l10n.itemsCopied(copyPathCount),
       );
-
-      totalCopiedCount = null;
       return;
     }
   }
@@ -301,7 +278,8 @@ class PasteHandler {
                       child: MechanixButton.filled(
                         size: ButtonSize.medium,
                         widthSizing: ButtonLayoutSizing.fill,
-                        label: movePathCount > 1
+                        label:
+                            movePathCount > 1
                                 ? AppLocalizations.of(context)!.skipAll
                                 : AppLocalizations.of(context)!.skip,
                         onPressed: () {
@@ -319,18 +297,20 @@ class PasteHandler {
     );
   }
 
-  static Future<void> handleConflictsSequentially(
+  /// Resolves a move's name conflicts one at a time; true if cancelled.
+  static Future<bool> handleConflictsSequentially(
     BuildContext context,
     List<FileConflict> conflicts,
   ) async {
     final filesBloc = context.read<FilesBloc>();
+    final l10n = AppLocalizations.of(context)!;
 
     // Set by "Apply to all" (or Close, which skips the rest).
     ConflictResolutionStrategy? forRest;
 
     for (var i = 0; i < conflicts.length; i++) {
       final conflict = conflicts[i];
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
 
       var strategy = forRest;
       if (strategy == null) {
@@ -339,6 +319,7 @@ class PasteHandler {
           fileName: conflict.fileName,
           remaining: conflicts.length - i,
         );
+        if (!context.mounted) return false;
         if (choice == null) {
           strategy = forRest = ConflictResolutionStrategy.skip;
         } else {
@@ -347,34 +328,34 @@ class PasteHandler {
         }
       }
 
-      if (strategy == ConflictResolutionStrategy.skip &&
-          totalMovedCount != null &&
-          totalMovedCount! > 0) {
-        totalMovedCount = totalMovedCount! - 1;
-      }
-
+      final completer = Completer<void>();
+      final bar =
+          strategy == ConflictResolutionStrategy.skip
+              ? null
+              : PasteProgressBar(
+                context,
+                (percent) => l10n.movingItems(1, percent),
+              );
       filesBloc.add(
         ContinueMoveWithConflictResolution(
           sourcePaths: [conflict.path],
           destinationPath: conflict.destination,
           strategy: strategy,
+          completer: completer,
+          progress: bar?.progress,
         ),
       );
 
-      try {
-        await filesBloc.stream
-            .firstWhere(
-              (s) =>
-                  (!s.conflictingPaths.contains(conflict.path) && !s.loading) ||
-                  (!s.isMoveMode),
-            )
-            .timeout(const Duration(seconds: 5));
-      } catch (e) {
-        AppLogger.i(
-          'Warning: waiting for conflict resolution timed out for ${conflict.fileName}: $e',
-        );
-      }
+      // No timeout: a large file to USB can take minutes.
+      await completer.future;
+      final cancelled = bar?.cancelled ?? false;
+      bar?.close();
+      final failed = filesBloc.state.error != null;
+
+      // Failed or cancelled: the rest stay.
+      if (failed || cancelled) return cancelled;
     }
+    return false;
   }
 }
 
@@ -400,10 +381,6 @@ Future<void> resolveCopyConflicts({
       choice == null || choice.applyToAll
           ? conflictingPaths
           : [conflictingPaths.first];
-
-  if (strategy == ConflictResolutionStrategy.skip && totalCopiedCount != null) {
-    totalCopiedCount = (totalCopiedCount! - paths.length).clamp(0, 1 << 30);
-  }
 
   bloc.add(
     ContinueCopyWithConflictResolution(
@@ -472,8 +449,7 @@ Future<PasteOutcome> waitForPaste(FilesBloc bloc, Completer<void> completer) {
     bloc.stream
         .firstWhere(
           (s) =>
-              s.error != null ||
-              (!s.loading && s.conflictingPaths.isNotEmpty),
+              s.error != null || (!s.loading && s.conflictingPaths.isNotEmpty),
         )
         .then(
           (s) => s.error != null ? PasteOutcome.failed : PasteOutcome.conflicts,

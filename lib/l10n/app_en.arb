@@ -192,6 +192,7 @@
     }
   },
   "moveCancelled": "Move cancelled",
+  "locationCopied": "Location copied",
   "readyToPaste": "{count, plural, =1{1 item ready to paste} other{{count} items ready to paste}}",
   "@readyToPaste": {
     "placeholders": {
@@ -439,6 +440,14 @@
   "cantCopyHere": "Can't copy here",
   "cantMoveHere": "Can't move here",
   "cantMoveNamed": "Can't move {name}",
+  "cantReplaceHolder": "Can't replace {name}: the item is inside it",
+  "@cantReplaceHolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "@cantMoveNamed": {
     "placeholders": {
       "name": {

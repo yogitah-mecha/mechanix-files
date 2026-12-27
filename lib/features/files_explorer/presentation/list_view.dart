@@ -88,7 +88,9 @@ class ExplorerListSection extends StatelessWidget {
                       final entity = entities[index];
                       final title = controller.getDisplayName(entity);
 
-                      final modified = entity.statSync().modified;
+                      // Read at folder load, not while drawing.
+                      final modified =
+                          controller.infoOf(entity.path)?.modified;
                       final isSelected = selectedPaths.contains(entity.path);
                       final isNew = entity.path == controller.newFolderPath;
                       return Padding(
@@ -126,10 +128,10 @@ class ExplorerListSection extends StatelessWidget {
                                 color: colorScheme.onSurface,
                               ),
                             ),
-                            supportingText: formatModifiedTime(
-                              context,
-                              modified,
-                            ),
+                            supportingText:
+                                modified == null
+                                    ? null
+                                    : formatModifiedTime(context, modified),
                             trailingWidgets: [
                               if (FileManager.isDirectory(entity))
                                 Icon(

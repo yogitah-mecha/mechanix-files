@@ -25,7 +25,8 @@ Future<Uint8List?> readEmbeddedArtwork(File file) async {
       // One byte buffer for header + tag, filled in place (no List<int>
       // concatenation or extra copy).
       final tag = Uint8List(10 + size)..setRange(0, 10, header);
-      final end = await raf.readInto(tag, 10);
+      // readInto returns a count, not an end position.
+      final end = 10 + await raf.readInto(tag, 10);
       return id3Artwork(
         end == tag.length ? tag : Uint8List.sublistView(tag, 0, end),
       );

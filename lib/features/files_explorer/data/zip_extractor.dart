@@ -3,6 +3,7 @@ import 'dart:io' as io;
 import 'dart:isolate';
 
 import 'package:archive/archive.dart';
+import 'package:mechanix_files/core/utils/storage_space.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/copy_progress.dart';
 import 'package:path/path.dart' as p;
 
@@ -42,13 +43,16 @@ class ZipEmpty implements Exception {
 }
 
 /// The zip couldn't be extracted.
-class ExtractFailed implements Exception {
+class ExtractFailed implements Exception, ErrorWithCode {
   final String message;
 
   /// The file that failed, when known: the zip or an extracted item.
   final String? path;
 
-  const ExtractFailed(this.message, {this.path});
+  @override
+  final int? errorCode;
+
+  const ExtractFailed(this.message, {this.path, this.errorCode});
 
   @override
   String toString() => 'ExtractFailed: $message';
@@ -67,7 +71,11 @@ class ZipExtractor {
     } on ArchivePasswordException {
       throw const ZipPasswordProtected();
     } on io.FileSystemException catch (e) {
-      throw ExtractFailed(e.toString(), path: e.path);
+      throw ExtractFailed(
+        e.toString(),
+        path: e.path,
+        errorCode: e.osError?.errorCode,
+      );
     } catch (e) {
       throw ExtractFailed(e.toString());
     }
@@ -196,7 +204,11 @@ class ZipExtractor {
         finish(
           message.passwordProtected
               ? const ZipPasswordProtected()
-              : ExtractFailed(message.message, path: message.path),
+              : ExtractFailed(
+                message.message,
+                path: message.path,
+                errorCode: message.errorCode,
+              ),
         );
       } else if (message is List) {
         // Uncaught worker error: [error, stack].
@@ -323,9 +335,15 @@ class _Done {
 class _Failed {
   final String message;
   final String? path;
+  final int? errorCode;
   final bool passwordProtected;
 
-  const _Failed(this.message, {this.path, this.passwordProtected = false});
+  const _Failed(
+    this.message, {
+    this.path,
+    this.errorCode,
+    this.passwordProtected = false,
+  });
 }
 
 /// Reports bytes written on each flush (~1 MB), for progress within a file.
@@ -411,7 +429,9 @@ void _extractWorker(_ExtractJob job) {
   } on ArchivePasswordException catch (e) {
     send.send(_Failed(e.message, passwordProtected: true));
   } on io.FileSystemException catch (e) {
-    send.send(_Failed(e.toString(), path: e.path));
+    send.send(
+      _Failed(e.toString(), path: e.path, errorCode: e.osError?.errorCode),
+    );
   } catch (e) {
     send.send(_Failed(e.toString()));
   } finally {

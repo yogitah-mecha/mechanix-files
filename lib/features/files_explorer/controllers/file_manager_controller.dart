@@ -1,8 +1,13 @@
 import 'dart:async';
+import 'dart:io' as io;
 import 'dart:io' hide File, Directory, FileSystemEntity, FileSystemException;
+import 'dart:isolate';
+
 import 'package:file/file.dart';
+import 'package:file/local.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
+import 'package:mechanix_files/features/files_explorer/data/models/entry_info.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
@@ -19,11 +24,21 @@ class FileManagerController {
   final List<FileSystemEntity> _allEntities = [];
   List<FileSystemEntity> _filteredEntities = [];
 
+  /// Each listed item's info, by path.
+  final Map<String, EntryInfo> _info = {};
+
+  /// Load number; only the latest load's result is shown.
+  int _loadId = 0;
+  bool _disposed = false;
+
   int _visibleCount = _pageSize;
   final Map<String, int> _visibleCounts = {};
 
   List<FileSystemEntity> get filteredEntities =>
       List.unmodifiable(_filteredEntities);
+
+  /// What the last load read about [path], without touching the disk.
+  EntryInfo? infoOf(String path) => _info[path];
 
   bool _ascending = true;
   bool get isAscending => _ascending;
@@ -152,30 +167,87 @@ class FileManagerController {
     }
   }
 
-  /// Open a directory and initialize pagination
+  /// Opens a directory; a newer load or [dispose] drops this one's result.
   Future<void> openDirectory(FileSystemEntity entity) async {
     if (entity is! Directory) {
       throw Exception('Please provide a Directory');
     }
+    if (_disposed) return;
 
     _updatePath(entity.path);
+    final load = ++_loadId;
 
     try {
-      _allEntities.clear();
+      final listed = await _readFolder(entity.path);
+      if (_disposed || load != _loadId) return;
 
-      final contents =
-          await entity.list(recursive: false, followLinks: false).toList();
-
-      _allEntities.addAll(contents);
+      _allEntities
+        ..clear()
+        ..addAll(listed.map((entry) => entry.$1));
+      _info
+        ..clear()
+        ..addEntries(listed.map((entry) => MapEntry(entry.$1.path, entry.$2)));
       _visibleCount = _visibleCounts[entity.path] ?? _pageSize;
       _applyFilter();
       _watchFolder(entity.path);
     } catch (e, st) {
+      if (_disposed || load != _loadId) return;
       AppLogger.e('Error loading directory ${entity.path}: $e\n$st');
 
+      _allEntities.clear();
+      _info.clear();
+      _filteredEntities = [];
       paginatedEntities.value = [];
       _stopWatching();
     }
+  }
+
+  /// Lists [path] with each item's info in an isolate, so the UI won't freeze.
+  static Future<List<(FileSystemEntity, EntryInfo)>> _readFolder(
+    String path,
+  ) async {
+    final fs = AppFileSystem.instance;
+    if (fs is LocalFileSystem) {
+      final listed = await Isolate.run(() => _listWithInfo(path));
+      return [
+        for (final (itemPath, info) in listed) (_entityOf(fs, itemPath, info.type), info),
+      ];
+    }
+    // In-memory file systems (tests) can't be reached from an isolate.
+    final entities =
+        await fs.directory(path).list(followLinks: false).toList();
+    return [
+      for (final entity in entities) (entity, _infoFrom(entity, await entity.stat())),
+    ];
+  }
+
+  /// Runs in the isolate: one listing and one stat per item.
+  static List<(String, EntryInfo)> _listWithInfo(String path) => [
+    for (final entity in io.Directory(path).listSync(followLinks: false))
+      (entity.path, _infoFrom(entity, entity.statSync())),
+  ];
+
+  static EntryInfo _infoFrom(io.FileSystemEntity entity, io.FileStat stat) =>
+      EntryInfo(
+        type:
+            entity is io.Link
+                ? FileSystemEntityType.link
+                : entity is io.Directory
+                ? FileSystemEntityType.directory
+                : FileSystemEntityType.file,
+        size: stat.size,
+        modified: stat.modified,
+        accessed: stat.accessed,
+      );
+
+  static FileSystemEntity _entityOf(
+    FileSystem fs,
+    String path,
+    FileSystemEntityType type,
+  ) {
+    if (type == FileSystemEntityType.directory) return fs.directory(path);
+    if (type == FileSystemEntityType.link) return fs.link(path);
+    return fs.file(path);
   }
 
   /// Watches [path] (only its own entries, not subfolders) and stops
@@ -226,6 +298,7 @@ class FileManagerController {
   }
 
   void _emitVisibleItems() {
+    if (_disposed) return;
     final count = _visibleCount.clamp(0, _filteredEntities.length);
 
     paginatedEntities.value = _filteredEntities.take(count).toList();
@@ -236,88 +309,49 @@ class FileManagerController {
     reload(); // Reapply filtering
   }
 
+  /// Sorts by the info read at load time: no disk access.
   List<FileSystemEntity> _sortEntities(List<FileSystemEntity> list) {
-    final Map<String, int> sizeMap = {};
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    int sizeOf(FileSystemEntity entity) => _info[entity.path]?.size ?? 0;
+    DateTime modifiedOf(FileSystemEntity entity) =>
+        _info[entity.path]?.modified ?? epoch;
+    DateTime accessedOf(FileSystemEntity entity) =>
+        _info[entity.path]?.accessed ?? epoch;
+    int byName(FileSystemEntity a, FileSystemEntity b) => p
+        .basename(a.path)
+        .toLowerCase()
+        .compareTo(p.basename(b.path).toLowerCase());
+    int ordered(int compare) => _ascending ? compare : -compare;
+
     list.sort((a, b) {
-      final aName = p.basename(a.path).toLowerCase();
-      final bName = p.basename(b.path).toLowerCase();
+      final aIsDir = a is Directory;
+      final bIsDir = b is Directory;
 
       switch (_sort.value) {
         case SortBy.name:
-          // Group folders first
-          if (a is Directory && b is! Directory) return -1;
-          if (b is Directory && a is! Directory) return 1;
-
-          // If both are the same type, sort by name
-          return _ascending ? aName.compareTo(bName) : bName.compareTo(aName);
+          // Folders first.
+          if (aIsDir != bIsDir) return aIsDir ? -1 : 1;
+          return ordered(byName(a, b));
 
         case SortBy.type:
-          if (a is Directory && b is! Directory) return -1;
-          if (b is Directory && a is! Directory) return 1;
-
-          // Same type
-          final aType = a is Directory ? 'dir' : p.extension(a.path);
-          final bType = b is Directory ? 'dir' : p.extension(b.path);
-          final typeCompare =
-              _ascending ? aType.compareTo(bType) : bType.compareTo(aType);
+          if (aIsDir != bIsDir) return aIsDir ? -1 : 1;
+          final aType = aIsDir ? 'dir' : p.extension(a.path);
+          final bType = bIsDir ? 'dir' : p.extension(b.path);
+          final typeCompare = ordered(aType.compareTo(bType));
           if (typeCompare != 0) return typeCompare;
-
-          // Secondary: by name
-          final aName = p.basename(a.path).toLowerCase();
-          final bName = p.basename(b.path).toLowerCase();
-          return _ascending ? aName.compareTo(bName) : bName.compareTo(aName);
+          return ordered(byName(a, b));
 
         case SortBy.size:
-          if (_ascending) {
-            // Group folders first
-            if (a is Directory && b is! Directory) return -1;
-            if (b is Directory && a is! Directory) return 1;
-
-            // Only compare files by size
-            if (a is File && b is File) {
-              sizeMap[a.path] ??= a.lengthSync();
-              sizeMap[b.path] ??= b.lengthSync();
-              final aSize = sizeMap[a.path]!;
-              final bSize = sizeMap[b.path]!;
-              return aSize.compareTo(bSize); // ascending
-            }
-
-            // If both are directories, sort alphabetically
-            final aName = p.basename(a.path).toLowerCase();
-            final bName = p.basename(b.path).toLowerCase();
-            return aName.compareTo(bName);
-          } else {
-            // Group folders last
-            if (a is Directory && b is! Directory) return 1;
-            if (b is Directory && a is! Directory) return -1;
-
-            // Only compare files by size
-            if (a is File && b is File) {
-              sizeMap[a.path] ??= a.lengthSync();
-              sizeMap[b.path] ??= b.lengthSync();
-              final aSize = sizeMap[a.path]!;
-              final bSize = sizeMap[b.path]!;
-              return bSize.compareTo(aSize); // descending
-            }
-
-            // If both are directories, sort alphabetically
-            final aName = p.basename(a.path).toLowerCase();
-            final bName = p.basename(b.path).toLowerCase();
-            return aName.compareTo(bName);
-          }
+          // Folders first going up, last going down; among them A to Z.
+          if (aIsDir != bIsDir) return (aIsDir ? -1 : 1) * (_ascending ? 1 : -1);
+          if (aIsDir) return byName(a, b);
+          return ordered(sizeOf(a).compareTo(sizeOf(b)));
 
         case SortBy.modTime:
-          final aTime = a.statSync().modified;
-          final bTime = b.statSync().modified;
-          return _ascending ? aTime.compareTo(bTime) : bTime.compareTo(aTime);
+          return ordered(modifiedOf(a).compareTo(modifiedOf(b)));
 
         case SortBy.accessedTime:
-          final aTime = a.statSync().accessed;
-          final bTime = b.statSync().accessed;
-          return _ascending ? aTime.compareTo(bTime) : bTime.compareTo(aTime);
-
-        default:
-          return 0;
+          return ordered(accessedOf(a).compareTo(accessedOf(b)));
       }
     });
 
@@ -343,19 +377,21 @@ class FileManagerController {
 
   /// Reloads the currently open directory (same as reopening it)
   Future<void> reload() async {
+    if (_disposed) return;
     final currentPath = getPathNotifier.value;
 
     if (currentPath.isEmpty) return;
 
     final dir = AppFileSystem.instance.directory(currentPath);
 
-    if (!dir.existsSync()) return;
+    if (!await dir.exists() || _disposed) return;
 
     await openDirectory(dir);
   }
 
   /// Dispose FileManagerController
   void dispose() {
+    _disposed = true;
     _stopWatching();
     _path.dispose();
     paginatedEntities.dispose();

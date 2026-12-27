@@ -21,6 +21,20 @@ class TransferException implements Exception {
   String toString() => 'TransferException(${failedEnd.name}, $path): $cause';
 }
 
+/// Replacing [destination] would delete [source], which is inside it.
+class ReplacesSourceException implements Exception {
+  final String destination;
+  final String source;
+
+  const ReplacesSourceException({
+    required this.destination,
+    required this.source,
+  });
+
+  @override
+  String toString() => 'ReplacesSourceException($destination holds $source)';
+}
+
 /// Why a copy or move into [destination] failed or couldn't start, for
 /// its error sheet.
 class FileOperationError extends Equatable {
@@ -37,6 +51,9 @@ class FileOperationError extends Equatable {
   final int? needed;
   final StorageSpace? space;
 
+  /// The item to replace contains [path].
+  final bool replacesSource;
+
   const FileOperationError({
     required this.operation,
     required this.kind,
@@ -45,6 +62,7 @@ class FileOperationError extends Equatable {
     this.path,
     this.needed,
     this.space,
+    this.replacesSource = false,
   });
 
   /// From an error thrown by the copy or move.
@@ -53,6 +71,16 @@ class FileOperationError extends Equatable {
     required FileOperation operation,
     required String destination,
   }) {
+    if (error is ReplacesSourceException) {
+      return FileOperationError(
+        operation: operation,
+        kind: FileErrorKind.other,
+        failedEnd: TransferEnd.destination,
+        destination: destination,
+        path: error.destination,
+        replacesSource: true,
+      );
+    }
     if (error is TransferException) {
       return FileOperationError(
         operation: operation,
@@ -90,5 +118,6 @@ class FileOperationError extends Equatable {
     needed,
     space?.total,
     space?.free,
+    replacesSource,
   ];
 }

@@ -5,11 +5,10 @@ import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
 import 'package:mechanix_files/core/utils/storage_space.dart';
 import 'package:mechanix_files/features/files_explorer/controllers/file_manager_controller.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
+import 'package:mechanix_files/core/utils/folder_size.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
 
 /// Opens the menu for the selected items in a bottom sheet.
@@ -17,14 +16,18 @@ Future<void> showMultiselectActionsSheet(
   BuildContext context, {
   required FileManagerController controller,
   required FileExplorerPageState state,
-}) {
-  return MechanixBottomSheet.showModal<void>(
+}) async {
+  // Checked before the sheet opens.
+  final canMove = await canMoveFrom(state.selectedPathsNotifier.value);
+  if (!context.mounted) return;
+  await MechanixBottomSheet.showModal<void>(
     context: context,
     showDragHandle: true,
     builder:
         (sheetContext) => MultiselectActionsMenu(
           controller: controller,
           state: state,
+          canMove: canMove,
           closeMultiselectActionsSheet: () => Navigator.of(sheetContext).pop(),
         ),
   );
@@ -38,11 +41,15 @@ class MultiselectActionsMenu extends StatefulWidget {
   final FileExplorerPageState state;
   final VoidCallback closeMultiselectActionsSheet;
 
+  /// False if an item can't leave its folder: moving actions are disabled.
+  final bool canMove;
+
   const MultiselectActionsMenu({
     super.key,
     required this.controller,
     required this.state,
     required this.closeMultiselectActionsSheet,
+    this.canMove = true,
   });
 
   @override
@@ -53,19 +60,25 @@ class _MultiselectActionsMenuState extends State<MultiselectActionsMenu> {
   late final List<String> _paths =
       widget.state.selectedPathsNotifier.value.toList();
 
-  /// As in Dolphin: items their folder won't let go of can't be moved.
-  late final bool _canMove = _paths.map(p.dirname).toSet().every(canWritePath);
-
-  /// Total size of the selection; folders are added up in the background.
+  /// Selection size, counted in the background; stopped when the menu closes.
   late final Future<int> _size = _totalSize(_paths);
+  FolderSizeTask? _folderTask;
 
-  static Future<int> _totalSize(List<String> paths) async {
+  @override
+  void dispose() {
+    _folderTask?.cancel();
+    super.dispose();
+  }
+
+  Future<int> _totalSize(List<String> paths) async {
     final fs = AppFileSystem.instance;
     var total = 0;
     for (final path in paths) {
+      if (!mounted) break;
       try {
         if (await fs.isDirectory(path)) {
-          total += await loadFolderSize(path) ?? 0;
+          final task = _folderTask = FolderSizeTask(path);
+          total += await task.result ?? 0;
         } else {
           total += (await fs.file(path).stat()).size;
         }
@@ -168,7 +181,7 @@ class _MultiselectActionsMenuState extends State<MultiselectActionsMenu> {
                     item(
                       icon: FileIcons.move,
                       label: l10n.moveTo,
-                      enabled: hasSelection && _canMove,
+                      enabled: hasSelection && widget.canMove,
                       onTap: () {
                         close();
                         state.handleMoveWithPicker();
@@ -187,7 +200,7 @@ class _MultiselectActionsMenuState extends State<MultiselectActionsMenu> {
                       key: const ValueKey('selection_menu_new_folder'),
                       icon: FileIcons.createFolder,
                       label: l10n.newFolderWithItems(count),
-                      enabled: hasSelection && _canMove,
+                      enabled: hasSelection && widget.canMove,
                       onTap: () {
                         close();
                         state.handleNewFolderWithSelection();

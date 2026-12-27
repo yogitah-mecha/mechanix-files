@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:mechanix_files/core/constants/errno.dart';
+import 'package:mechanix_files/core/utils/storage_space.dart';
 import 'package:mechanix_files/features/files_explorer/data/models/copy_progress.dart';
 import 'package:mechanix_files/features/files_explorer/data/zip_extractor.dart';
 import 'package:path/path.dart' as p;
@@ -30,10 +31,13 @@ class CompressUnreadable implements Exception {
 }
 
 /// The zip couldn't be created.
-class CompressFailed implements Exception {
+class CompressFailed implements Exception, ErrorWithCode {
   final String message;
 
-  const CompressFailed(this.message);
+  @override
+  final int? errorCode;
+
+  const CompressFailed(this.message, {this.errorCode});
 
   @override
   String toString() => 'CompressFailed: $message';
@@ -126,7 +130,10 @@ class ZipCompressor {
         finish(switch (message.kind) {
           _FailKind.noSpace => const CompressNoSpace(),
           _FailKind.unreadable => CompressUnreadable(message.path ?? ''),
-          _FailKind.other => CompressFailed(message.message),
+          _FailKind.other => CompressFailed(
+            message.message,
+            errorCode: message.errorCode,
+          ),
         });
       } else if (message is List) {
         // Uncaught worker error: [error, stack].
@@ -168,6 +175,9 @@ class ZipCompressor {
             : ZipExtractor.uniquePath(dir, p.basename(zipPath));
     try {
       await io.File(partPath).rename(target);
+    } on io.FileSystemException catch (e) {
+      await _deleteQuietly(partPath);
+      throw CompressFailed(e.toString(), errorCode: e.osError?.errorCode);
     } catch (e) {
       await _deleteQuietly(partPath);
       throw CompressFailed(e.toString());
@@ -225,8 +235,9 @@ class _Failed {
   final _FailKind kind;
   final String message;
   final String? path;
+  final int? errorCode;
 
-  const _Failed(this.kind, this.message, {this.path});
+  const _Failed(this.kind, this.message, {this.path, this.errorCode});
 }
 
 /// Thrown inside the worker for an item that can't be read.
@@ -428,7 +439,9 @@ void _compressWorker(_CompressJob job) {
     } else if (e.path != null && e.path != job.partPath) {
       send.send(_Failed(_FailKind.unreadable, e.toString(), path: e.path));
     } else {
-      send.send(_Failed(_FailKind.other, e.toString()));
+      send.send(
+        _Failed(_FailKind.other, e.toString(), errorCode: e.osError?.errorCode),
+      );
     }
   } catch (e) {
     send.send(_Failed(_FailKind.other, e.toString()));

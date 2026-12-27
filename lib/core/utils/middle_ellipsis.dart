@@ -2,18 +2,18 @@ import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
-/// [text] shortened in the middle to fit [maxWidth] on one line, keeping the
-/// extension when [keepExtension], e.g. "holiday_ph…_2024.jpg".
+/// [text] cut in the middle to fit [maxLines] lines: "holiday_ph…_2024.jpg".
 String middleEllipsisString(
   String text,
   double maxWidth,
   TextStyle style, {
   TextScaler textScaler = TextScaler.noScaling,
   bool keepExtension = true,
+  int maxLines = 1,
 }) {
   final painter = TextPainter(
     textDirection: TextDirection.ltr,
-    maxLines: 1,
+    maxLines: maxLines,
     textScaler: textScaler,
   );
 
@@ -59,10 +59,8 @@ String middleEllipsisString(
   }
 }
 
-/// One line of [text] shortened in the middle when it doesn't fit.
-///
-/// Results are cached by text, width and style, so rebuilding a list doesn't
-/// measure the same names again.
+/// [text] on up to [maxLines] lines, cut in the middle if too long.
+/// Measurements are cached, so list rebuilds don't measure again.
 class MiddleEllipsisText extends StatelessWidget {
   final String text;
   final TextStyle? style;
@@ -70,11 +68,16 @@ class MiddleEllipsisText extends StatelessWidget {
   /// Keep the part after the last dot whole; false for folder names.
   final bool keepExtension;
 
+  final int maxLines;
+  final TextAlign? textAlign;
+
   const MiddleEllipsisText(
     this.text, {
     super.key,
     this.style,
     this.keepExtension = true,
+    this.maxLines = 1,
+    this.textAlign,
   });
 
   static const _maxCached = 500;
@@ -91,8 +94,9 @@ class MiddleEllipsisText extends StatelessWidget {
         if (!maxWidth.isFinite) {
           return Text(
             text,
-            maxLines: 1,
+            maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
+            textAlign: textAlign,
             style: effectiveStyle,
           );
         }
@@ -103,6 +107,7 @@ class MiddleEllipsisText extends StatelessWidget {
           effectiveStyle,
           textScaler,
           keepExtension,
+          maxLines,
         );
         var shown = _cache.remove(key);
         shown ??= middleEllipsisString(
@@ -111,15 +116,17 @@ class MiddleEllipsisText extends StatelessWidget {
           effectiveStyle,
           textScaler: textScaler,
           keepExtension: keepExtension,
+          maxLines: maxLines,
         );
         _cache[key] = shown;
         if (_cache.length > _maxCached) _cache.remove(_cache.keys.first);
 
         return Text(
           shown,
-          maxLines: 1,
-          softWrap: false,
+          maxLines: maxLines,
+          softWrap: maxLines > 1,
           overflow: TextOverflow.clip,
+          textAlign: textAlign,
           style: effectiveStyle,
         );
       },
@@ -133,6 +140,7 @@ class _Key {
   final TextStyle style;
   final TextScaler scaler;
   final bool keepExtension;
+  final int maxLines;
 
   const _Key(
     this.text,
@@ -140,6 +148,7 @@ class _Key {
     this.style,
     this.scaler,
     this.keepExtension,
+    this.maxLines,
   );
 
   @override
@@ -149,8 +158,10 @@ class _Key {
       other.width == width &&
       other.style == style &&
       other.scaler == scaler &&
-      other.keepExtension == keepExtension;
+      other.keepExtension == keepExtension &&
+      other.maxLines == maxLines;
 
   @override
-  int get hashCode => Object.hash(text, width, style, scaler, keepExtension);
+  int get hashCode =>
+      Object.hash(text, width, style, scaler, keepExtension, maxLines);
 }

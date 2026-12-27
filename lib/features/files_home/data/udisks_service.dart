@@ -9,7 +9,6 @@ const _blockIface = 'org.freedesktop.UDisks2.Block';
 const _filesystemIface = 'org.freedesktop.UDisks2.Filesystem';
 const _driveIface = 'org.freedesktop.UDisks2.Drive';
 
-/// A USB drive's filesystem as udisks reports it.
 /// Why udisks couldn't mount a drive.
 enum MountFailure {
   /// Unknown or damaged filesystem, e.g. NTFS left "dirty" by pulling the
@@ -46,6 +45,7 @@ enum MountFailure {
   }
 }
 
+/// A USB drive's filesystem as udisks reports it.
 class UsbVolume {
   /// udisks block object, e.g. /org/freedesktop/UDisks2/block_devices/sdb1.
   final DBusObjectPath block;

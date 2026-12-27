@@ -311,6 +311,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveCancelled => 'Move cancelled';
 
   @override
+  String get locationCopied => 'Location copied';
+
+  @override
   String readyToPaste(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -635,6 +638,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String cantMoveNamed(String name) {
     return 'Can\'t move $name';
+  }
+
+  @override
+  String cantReplaceHolder(String name) {
+    return 'Can\'t replace $name: the item is inside it';
   }
 
   @override

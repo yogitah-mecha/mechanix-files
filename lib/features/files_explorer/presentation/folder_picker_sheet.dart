@@ -6,7 +6,7 @@ import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/commons.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
+import 'package:mechanix_files/core/utils/folder_size.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/name_sheet.dart';
 import 'package:mechanix_files/features/files_home/data/models/file_item.dart';
 import 'package:mechanix_files/features/search/data/search_filter.dart';

@@ -119,7 +119,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
 
   Future<void> _onCopy(Copy event, Emitter<FilesState> emit) async {
     try {
-      emit(state.copyWith(loading: true, error: null));
+      emit(state.copyWith(loading: true, error: null, pastedCount: 0));
 
       // No access or no room: nothing is copied.
       final blocked = await fileRepository.checkBeforeStart(
@@ -175,12 +175,19 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
             conflictDestinationPath: event.destinationPath,
             isCopyMode: true,
             copiedPaths: conflicts,
+            pastedCount: nonConflicts.length,
           ),
         );
       } else {
         // No conflicts, all done
         event.completer?.complete();
-        emit(state.copyWith(loading: false, copiedPaths: []));
+        emit(
+          state.copyWith(
+            loading: false,
+            copiedPaths: [],
+            pastedCount: nonConflicts.length,
+          ),
+        );
       }
     } catch (e) {
       emit(_failed(FileOperation.copy, event.destinationPath, e));
@@ -202,6 +209,11 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
         event.destinationPath,
         strategy: event.strategy,
       );
+      final pastedCount =
+          state.pastedCount +
+          (event.strategy == ConflictResolutionStrategy.replace
+              ? resolvedPaths.length
+              : 0);
 
       final remainingConflicts = List<String>.from(state.conflictingPaths)
         ..removeWhere(resolvedPaths.contains);
@@ -214,6 +226,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
             conflictingPaths: remainingConflicts,
             copiedPaths: remainingCopied,
             loading: false,
+            pastedCount: pastedCount,
           ),
         );
       } else {
@@ -227,6 +240,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
             isCopyMode: false,
             copiedPaths: [],
             loading: false,
+            pastedCount: pastedCount,
           ),
         );
       }
@@ -247,7 +261,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
 
   Future<void> _onMove(Move event, Emitter<FilesState> emit) async {
     try {
-      emit(state.copyWith(loading: true, error: null));
+      emit(state.copyWith(loading: true, error: null, pastedCount: 0));
 
       // No access or no room: nothing is moved.
       final blocked = await fileRepository.checkBeforeStart(
@@ -302,11 +316,18 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
             conflictDestinationPath: event.destinationPath,
             isMoveMode: true,
             movedPaths: conflicts,
+            pastedCount: nonConflicts.length,
           ),
         );
       } else {
         event.completer?.complete();
-        emit(state.copyWith(loading: false, movedPaths: []));
+        emit(
+          state.copyWith(
+            loading: false,
+            movedPaths: [],
+            pastedCount: nonConflicts.length,
+          ),
+        );
       }
     } catch (e) {
       emit(_failed(FileOperation.move, event.destinationPath, e));
@@ -326,7 +347,13 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
         [resolvedPath], // One at a time
         event.destinationPath,
         strategy: event.strategy,
+        progress: event.progress,
       );
+      // Skipped or cancelled: not moved.
+      final moved =
+          event.strategy == ConflictResolutionStrategy.replace &&
+          !(event.progress?.isCancelled ?? false);
+      final pastedCount = state.pastedCount + (moved ? 1 : 0);
 
       final remainingConflicts = List<String>.from(state.conflictingPaths)
         ..remove(resolvedPath);
@@ -339,6 +366,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
             conflictingPaths: remainingConflicts,
             movedPaths: remainingMoved,
             loading: false,
+            pastedCount: pastedCount,
           ),
         );
       } else {
@@ -349,6 +377,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
             isMoveMode: false,
             movedPaths: [],
             loading: false,
+            pastedCount: pastedCount,
           ),
         );
       }
@@ -368,6 +397,8 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
           isMoveMode: remainingConflicts.isNotEmpty,
         ),
       );
+    } finally {
+      event.completer?.complete();
     }
   }
 

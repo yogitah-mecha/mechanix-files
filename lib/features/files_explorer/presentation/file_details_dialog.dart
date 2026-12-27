@@ -1,15 +1,17 @@
+import 'dart:async';
 import 'dart:io' as io;
 
 import 'package:mechanix_files/core/utils/middle_ellipsis.dart';
 import 'package:file/file.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
-import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/core/utils/app_file_system.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:mechanix_files/core/utils/commons.dart';
+import 'package:mechanix_files/core/utils/folder_size.dart';
 import 'package:mechanix_files/core/utils/mime_database.dart';
+import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_state.dart';
@@ -48,9 +50,15 @@ class _FileDetailsDialogState extends State<FileDetailsDialog> {
   /// Creation time, which [FileStat] does not provide.
   late final Future<DateTime?> _created = _loadCreated(widget.path);
 
-  /// Total size of everything in a folder (null for files); [FileStat]
-  /// only gives the size of the folder entry itself.
-  late final Future<int?> _folderSize = loadFolderSize(widget.path);
+  /// Total size of a folder's contents (null for files); stopped on close.
+  late final _folderSizeTask = FolderSizeTask(widget.path);
+  late final Future<int?> _folderSize = _folderSizeTask.result;
+
+  @override
+  void dispose() {
+    _folderSizeTask.cancel();
+    super.dispose();
+  }
 
   /// Type label, worked out once per opening.
   String? _type;
@@ -171,7 +179,7 @@ class _FileDetailsDialogState extends State<FileDetailsDialog> {
               ),
               if (created != null)
                 DetailRow(title: l10n.created, value: _formatDate(created)),
-              DetailRow(title: l10n.location, value: _locationLabel(l10n, path)),
+              LocationRow(folder: p.dirname(path)),
               DetailRow(
                 title: l10n.permissions,
                 value: _permissionsLabel(l10n, details.mode),
@@ -266,18 +274,6 @@ String fileTypeLabel(
 
 String _formatDate(DateTime date) => DateFormat('dd MMM yyyy').format(date);
 
-/// The folder [path] is in, named as on the Locations page where it is one.
-String _locationLabel(AppLocalizations l10n, String path) {
-  final parent = p.dirname(path);
-  if (parent == AppPaths.documentsDir) return l10n.documents;
-  if (parent == AppPaths.downloadsDir) return l10n.downloads;
-  if (parent == AppPaths.musicDir) return l10n.music;
-  if (parent == AppPaths.videosDir) return l10n.videos;
-  if (parent == AppPaths.homeDir) return l10n.home;
-  if (parent == '/') return l10n.root;
-  return p.basename(parent);
-}
-
 /// Owner read and write permission, from the file mode.
 String _permissionsLabel(AppLocalizations l10n, int mode) {
   final canRead = (mode & 0x100) != 0;
@@ -303,20 +299,62 @@ Future<DateTime?> _loadCreated(String path) async {
   return null;
 }
 
-/// Total size of the files in folder [path], or null if [path] is a file.
-Future<int?> loadFolderSize(String path) async {
-  final dir = AppFileSystem.instance.directory(path);
-  if (!await dir.exists()) return null;
+/// The item's folder path, on two lines cut in the middle; long press copies.
+class LocationRow extends StatelessWidget {
+  final String folder;
 
-  var bytes = 0;
-  final entries = dir
-      .list(recursive: true, followLinks: false)
-      .handleError((_) {});
-  await for (final entity in entries) {
-    if (entity is! io.File) continue;
-    try {
-      bytes += (await entity.stat()).size;
-    } catch (_) {}
+  const LocationRow({super.key, required this.folder});
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: folder));
+    if (!context.mounted) return;
+    unawaited(HapticFeedback.mediumImpact());
+    // Shows at the top, above this sheet.
+    showAppSnackbar(context, AppLocalizations.of(context)!.locationCopied);
   }
-  return bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final valueStyle = theme.textTheme.bodyLarge?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+    );
+
+    // Hand cursor: it can be pressed.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: () => _copy(context),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          // Label aligned with the path's first line.
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.location,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                // No-break spaces: lines break at "/" only.
+                child: MiddleEllipsisText(
+                  folder.replaceAll(' ', '\u00A0'),
+                  style: valueStyle,
+                  keepExtension: false,
+                  maxLines: 2,
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

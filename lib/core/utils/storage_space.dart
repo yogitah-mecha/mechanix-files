@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:io' as io;
 import 'dart:isolate';
 
 import 'package:mechanix_files/core/constants/errno.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
+import 'package:mechanix_files/core/utils/file_system_utils.dart';
 import 'package:path/path.dart' as p;
+
+export 'package:mechanix_files/core/utils/file_system_utils.dart'
+    show canWritePath;
 
 /// Size and free space of the filesystem holding a path.
 class StorageSpace {
@@ -106,6 +109,18 @@ Future<bool> isOnSlowMount(String path) async {
   return mount != null && isSlowMount(mount);
 }
 
+/// Whether [paths] can be removed from their folders, as Dolphin checks.
+/// Slow storage isn't asked (it can hang); the move reports errors.
+Future<bool> canMoveFrom(Iterable<String> paths) async {
+  final mounts = await readMounts();
+  for (final folder in paths.map(p.dirname).toSet()) {
+    final mount = await mountEntryOf(folder, mounts);
+    if (mount != null && isSlowMount(mount)) continue;
+    if (!canWritePath(folder)) return false;
+  }
+  return true;
+}
+
 /// Space of the filesystem holding [path], via `statvfs` as in KDE; null on
 /// a slow mount or no answer within 3 seconds.
 Future<StorageSpace?> storageSpaceOf(String path) async {
@@ -115,7 +130,7 @@ Future<StorageSpace?> storageSpaceOf(String path) async {
   try {
     // Own isolate: a stuck drive can't freeze the app.
     final sizes = await Isolate.run(
-      () => _statvfs(mountPoint),
+      () => statvfsOf(mountPoint),
     ).timeout(const Duration(seconds: 3));
     if (sizes == null || sizes.total <= 0) return null;
     return StorageSpace(total: sizes.total, free: sizes.free);
@@ -145,75 +160,6 @@ class StorageProbe {
   bool canWrite(String path) => canWritePath(path);
 }
 
-typedef _AccessNative = Int32 Function(Pointer<Uint8>, Int32);
-typedef _AccessDart = int Function(Pointer<Uint8>, int);
-
-const _writeAccess = 2; // W_OK
-
-final _libc = DynamicLibrary.process();
-final _access = _libc.lookupFunction<_AccessNative, _AccessDart>('access');
-final _malloc = _libc.lookupFunction<_MallocNative, _MallocDart>('malloc');
-final _free = _libc.lookupFunction<_FreeNative, _FreeDart>('free');
-
-/// Whether this user may write in [path], as the kernel decides (`access`,
-/// as KDE checks); false if it's missing or read-only.
-bool canWritePath(String path) {
-  final name = utf8.encode(path);
-  final buffer = _malloc(name.length + 1);
-  if (buffer.address == 0) return true;
-  try {
-    buffer.asTypedList(name.length + 1)
-      ..setAll(0, name)
-      ..[name.length] = 0;
-    return _access(buffer, _writeAccess) == 0;
-  } finally {
-    _free(buffer);
-  }
-}
-
-typedef _StatvfsNative = Int32 Function(Pointer<Uint8>, Pointer<Uint8>);
-typedef _StatvfsDart = int Function(Pointer<Uint8>, Pointer<Uint8>);
-typedef _MallocNative = Pointer<Uint8> Function(IntPtr);
-typedef _MallocDart = Pointer<Uint8> Function(int);
-typedef _FreeNative = Void Function(Pointer<Uint8>);
-typedef _FreeDart = void Function(Pointer<Uint8>);
-
-/// `struct statvfs` on 64-bit Linux: 8-byte f_bsize, f_frsize, f_blocks,
-/// f_bfree, f_bavail…; 112 bytes.
-const _statvfsBytes = 256;
-const _fragmentSizeField = 1;
-const _blocksField = 2;
-const _availableField = 4;
-
-/// Total and available bytes, as `df` shows them.
-({int total, int free})? _statvfs(String path) {
-  if (sizeOf<IntPtr>() != 8) return null;
-  final libc = DynamicLibrary.process();
-  final statvfs = libc.lookupFunction<_StatvfsNative, _StatvfsDart>('statvfs');
-  final malloc = libc.lookupFunction<_MallocNative, _MallocDart>('malloc');
-  final free = libc.lookupFunction<_FreeNative, _FreeDart>('free');
-
-  final name = utf8.encode(path);
-  final pathBuffer = malloc(name.length + 1);
-  final result = malloc(_statvfsBytes);
-  try {
-    if (pathBuffer.address == 0 || result.address == 0) return null;
-    pathBuffer.asTypedList(name.length + 1)
-      ..setAll(0, name)
-      ..[name.length] = 0;
-    if (statvfs(pathBuffer, result) != 0) return null;
-    final fields = result.cast<Uint64>();
-    final fragmentSize = fields[_fragmentSizeField];
-    return (
-      total: fields[_blocksField] * fragmentSize,
-      free: fields[_availableField] * fragmentSize,
-    );
-  } finally {
-    free(pathBuffer);
-    free(result);
-  }
-}
-
 /// Why a file operation failed, from its error.
 enum FileErrorKind {
   /// ENOSPC: the storage is full.
@@ -224,28 +170,21 @@ enum FileErrorKind {
 
   other;
 
-  /// From an exception or its text.
-  static FileErrorKind of(Object error) {
-    if (error is io.FileSystemException) {
-      return switch (error.osError?.errorCode) {
-        Errno.noSpace => noSpace,
-        Errno.notPermitted || Errno.accessDenied || Errno.readOnly =>
-          noPermission,
-        _ => other,
-      };
-    }
-    final text = error.toString();
-    if (text.contains('errno = ${Errno.noSpace}') ||
-        text.contains('No space left')) {
-      return noSpace;
-    }
-    if (text.contains('errno = ${Errno.accessDenied}') ||
-        text.contains('errno = ${Errno.notPermitted})') ||
-        text.contains('errno = ${Errno.readOnly}') ||
-        text.contains('Permission denied') ||
-        text.contains('Read-only file system')) {
-      return noPermission;
-    }
-    return other;
-  }
+  /// From the error code of an [io.FileSystemException] or [ErrorWithCode].
+  static FileErrorKind of(Object error) => fromCode(switch (error) {
+    io.FileSystemException(:final osError) => osError?.errorCode,
+    ErrorWithCode(:final errorCode) => errorCode,
+    _ => null,
+  });
+
+  static FileErrorKind fromCode(int? code) => switch (code) {
+    Errno.noSpace => noSpace,
+    Errno.notPermitted || Errno.accessDenied || Errno.readOnly => noPermission,
+    _ => other,
+  };
+}
+
+/// An error carrying its system error number.
+abstract interface class ErrorWithCode {
+  int? get errorCode;
 }

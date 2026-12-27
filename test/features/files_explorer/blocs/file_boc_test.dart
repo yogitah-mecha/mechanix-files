@@ -86,12 +86,13 @@ void main() {
       act: (bloc) => bloc.add(InitializeFiles()),
       expect:
           () => [
-            bloc.state.copyWith(loading: true, showHiddenFiles: false),
-            bloc.state.copyWith(
+            const FilesState(loading: true, conflictDestinationPath: ''),
+            const FilesState(
               loading: false,
               showHiddenFiles: true,
               currentSortBy: 'name',
               isAscending: true,
+              conflictDestinationPath: '',
             ),
           ],
     );
@@ -332,6 +333,7 @@ void main() {
               loading: false,
               error: null,
               conflictDestinationPath: '',
+              pastedCount: 1,
             ),
           ],
       verify: (_) {
@@ -406,8 +408,8 @@ void main() {
           ),
       expect:
           () => [
-            bloc.state.copyWith(loading: true, error: null),
-            bloc.state.copyWith(loading: false),
+            bloc.state.copyWith(loading: true, error: null, pastedCount: 0),
+            bloc.state.copyWith(loading: false, pastedCount: 1),
           ],
       verify: (_) {
         verify(
@@ -446,12 +448,13 @@ void main() {
           ),
       expect:
           () => [
-            bloc.state.copyWith(loading: true, error: null),
+            bloc.state.copyWith(loading: true, error: null, pastedCount: 0),
             bloc.state.copyWith(
               conflictingPaths: [],
               conflictDestinationPath: '',
               isCopyMode: false,
               loading: false,
+              pastedCount: 1,
             ),
           ],
       verify: (_) {
@@ -490,12 +493,13 @@ void main() {
           ),
       expect:
           () => [
-            bloc.state.copyWith(loading: true, error: null),
+            bloc.state.copyWith(loading: true, error: null, pastedCount: 0),
             bloc.state.copyWith(
               conflictingPaths: [],
               conflictDestinationPath: '',
               isMoveMode: false,
               loading: false,
+              pastedCount: 1,
             ),
           ],
       verify: (_) {
@@ -688,6 +692,81 @@ void main() {
           ),
         ).called(1);
       },
+    );
+
+    final conflictDone = Completer<void>();
+
+    blocTest<FilesBloc, FilesState>(
+      'a conflict move ends its wait even when it fails',
+      build: () {
+        when(
+          () => mockFileRepository.moveEntities(
+            any(),
+            any(),
+            strategy: any(named: 'strategy'),
+            progress: any(named: 'progress'),
+          ),
+        ).thenThrow(Exception('disk gone'));
+        return bloc;
+      },
+      act:
+          (bloc) => bloc.add(
+            ContinueMoveWithConflictResolution(
+              sourcePaths: const ['/home/a.txt'],
+              destinationPath: '/usb',
+              strategy: ConflictResolutionStrategy.replace,
+              completer: conflictDone,
+            ),
+          ),
+      skip: 1,
+      expect:
+          () => [
+            isA<FilesState>().having(
+              (s) => s.error,
+              'error',
+              startsWith('Failed to move'),
+            ),
+          ],
+      verify: (_) => expect(conflictDone.isCompleted, isTrue),
+    );
+
+    blocTest<FilesBloc, FilesState>(
+      'a skipped conflict isn\'t counted as copied',
+      build: () {
+        when(
+          () => mockFileRepository.copyEntities(
+            any(),
+            any(),
+            strategy: any(named: 'strategy'),
+          ),
+        ).thenAnswer((_) async {});
+        when(() => mockController.reload()).thenAnswer((_) async {});
+        return bloc;
+      },
+      seed:
+          () => const FilesState(
+            conflictDestinationPath: '/dest',
+            conflictingPaths: ['/home/a.txt'],
+            copiedPaths: ['/home/a.txt'],
+            isCopyMode: true,
+            pastedCount: 2,
+          ),
+      act:
+          (bloc) => bloc.add(
+            ContinueCopyWithConflictResolution(
+              sourcePaths: const ['/home/a.txt'],
+              destinationPath: '/dest',
+              strategy: ConflictResolutionStrategy.skip,
+              controller: mockController,
+            ),
+          ),
+      skip: 1,
+      expect:
+          () => [
+            isA<FilesState>()
+                .having((s) => s.isCopyMode, 'isCopyMode', false)
+                .having((s) => s.pastedCount, 'pastedCount', 2),
+          ],
     );
 
     test('clearing the error clears its details', () {

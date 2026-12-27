@@ -633,10 +633,11 @@ class _SearchPageState extends State<SearchPage> {
               style: nameStyle,
               highlightColor: colorScheme.primary,
             ),
-            supportingText: formatModifiedTime(
-              context,
-              entity.statSync().modified,
-            ),
+            // Read at folder load, not while drawing.
+            supportingText: switch (widget.controller.infoOf(entity.path)) {
+              final info? => formatModifiedTime(context, info.modified),
+              null => null,
+            },
             onTap: () => _openResult(entity),
             onLongPress: explorer == null ? null : showActions,
           );
