@@ -1006,6 +1006,18 @@ abstract class AppLocalizations {
   /// **'Can\'t move here'**
   String get cantMoveHere;
 
+  /// No description provided for @oldNotRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete all of the old {name}'**
+  String oldNotRemovedTitle(String name);
+
+  /// No description provided for @oldNotRemovedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The new one is in place. What\'s left of the old one is hidden in the same folder.'**
+  String get oldNotRemovedMessage;
+
   /// No description provided for @cantMoveNamed.
   ///
   /// In en, this message translates to:

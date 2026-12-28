@@ -440,6 +440,15 @@
   },
   "cantCopyHere": "Can't copy here",
   "cantMoveHere": "Can't move here",
+  "oldNotRemovedTitle": "Couldn't delete all of the old {name}",
+  "@oldNotRemovedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "oldNotRemovedMessage": "The new one is in place. What's left of the old one is hidden in the same folder.",
   "cantMoveNamed": "Can't move {name}",
   "cantReplaceHolder": "Can't replace {name}: the item is inside it",
   "@cantReplaceHolder": {

@@ -680,6 +680,46 @@ void main() {
       expect(fs.link('/dest/dir/to_gone').targetSync(), 'gone.txt');
     });
   });
+
+  group('replace on disk', () {
+    // Root may delete anything, so the old folder would always go.
+    final skip = _isRoot() ? 'needs a user that is not root' : false;
+    final repo = FileRepositoryImpl(fs: const LocalFileSystem());
+    late io.Directory root;
+
+    setUp(() => root = io.Directory.systemTemp.createTempSync('replace'));
+
+    tearDown(() {
+      io.Process.runSync('chmod', ['-R', 'u+w', root.path]);
+      root.deleteSync(recursive: true);
+    });
+
+    test("an old folder that can't all be deleted is reported", () async {
+      io.File('${root.path}/src/f/new.txt').createSync(recursive: true);
+      final locked = io.Directory('${root.path}/dest/f/locked')
+        ..createSync(recursive: true);
+      io.File('${locked.path}/kept.txt').createSync();
+      io.Process.runSync('chmod', ['a-w', locked.path]);
+
+      final progress = CopyProgress();
+      addTearDown(progress.dispose);
+
+      await repo.copyEntities(
+        ['${root.path}/src/f'],
+        '${root.path}/dest',
+        progress: progress,
+      );
+
+      expect(io.File('${root.path}/dest/f/new.txt').existsSync(), isTrue);
+      expect(progress.oldNotRemoved, ['${root.path}/dest/f']);
+      // What's left stays hidden beside it.
+      final hidden = [
+        for (final entity in io.Directory('${root.path}/dest').listSync())
+          entity.path.split('/').last,
+      ]..remove('f');
+      expect(hidden, [startsWith('.f.old-')]);
+    }, skip: skip);
+  });
 }
 
 /// Whether [first] and [second] are on different mounts.
@@ -693,3 +733,6 @@ bool _onDifferentStorages(String first, String second) {
       )?.mountPoint;
   return storageOf(first) != storageOf(second);
 }
+
+bool _isRoot() =>
+    io.Process.runSync('id', ['-u']).stdout.toString().trim() == '0';

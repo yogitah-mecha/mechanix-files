@@ -250,7 +250,7 @@ class FileRepositoryImpl implements FileRepository {
         break;
       }
       try {
-        await _putInPlace(partPath, destPath);
+        await _replaceItem(partPath, destPath, progress);
       } catch (_) {
         await _deleteQuietly(partPath);
         rethrow;
@@ -482,10 +482,15 @@ class FileRepositoryImpl implements FileRepository {
     }
   }
 
-  /// Puts [newPath] in place of the item at [destPath], so one of the two
+  /// Replaces the item at [destPath] with [newPath], so one of the two
   /// is always there. A file goes straight over the old one; otherwise the
-  /// old item is renamed aside first and deleted last.
-  Future<void> _putInPlace(String newPath, String destPath) async {
+  /// old item is renamed aside first and deleted last; if it can't all go,
+  /// [destPath] is added to [progress]'s `oldNotRemoved` for the user.
+  Future<void> _replaceItem(
+    String newPath,
+    String destPath,
+    CopyProgress? progress,
+  ) async {
     Future<void> rename(String from, String to) => _on(
       TransferEnd.destination,
       destPath,
@@ -511,8 +516,9 @@ class FileRepositoryImpl implements FileRepository {
     try {
       await _deleteAt(TransferEnd.destination, asidePath);
     } on TransferException catch (e) {
-      // Replaced; only the old copy couldn't go.
+      // Replaced; what's left of the old item is reported, not renamed.
       AppLogger.e('Old $destPath left at $asidePath', error: e);
+      progress?.oldNotRemoved.add(destPath);
     }
   }
 
@@ -712,7 +718,7 @@ class FileRepositoryImpl implements FileRepository {
 
     if (replacing) {
       try {
-        await _putInPlace(target, newPath);
+        await _replaceItem(target, newPath, progress);
       } catch (_) {
         // Undo: the copy goes, or the moved item returns.
         if (crossDevice) {

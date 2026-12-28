@@ -639,6 +639,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cantMoveHere => 'Can\'t move here';
 
   @override
+  String oldNotRemovedTitle(String name) {
+    return 'Couldn\'t delete all of the old $name';
+  }
+
+  @override
+  String get oldNotRemovedMessage =>
+      'The new one is in place. What\'s left of the old one is hidden in the same folder.';
+
+  @override
   String cantMoveNamed(String name) {
     return 'Can\'t move $name';
   }

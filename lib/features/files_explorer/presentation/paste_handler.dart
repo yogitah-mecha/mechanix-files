@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mechanix_files/core/utils/error_sheet.dart';
 import 'package:mechanix_files/core/utils/snackbar.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
 import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
@@ -349,7 +350,9 @@ class PasteHandler {
       // No timeout: a large file to USB can take minutes.
       await completer.future;
       final cancelled = bar?.cancelled ?? false;
+      final oldNotRemoved = [...?bar?.progress.oldNotRemoved];
       bar?.close();
+      if (context.mounted) await _reportOldNotRemoved(context, oldNotRemoved);
       final failed = filesBloc.state.error != null;
 
       // Failed or cancelled: the rest stay.
@@ -404,7 +407,24 @@ Future<void> resolveCopyConflicts({
     ),
   );
   await completer.future;
+  final oldNotRemoved = [...?bar?.progress.oldNotRemoved];
   bar?.close();
+  if (context.mounted) await _reportOldNotRemoved(context, oldNotRemoved);
+}
+
+/// Tells the user a replace couldn't delete all of an old item.
+Future<void> _reportOldNotRemoved(
+  BuildContext context,
+  List<String> paths,
+) async {
+  if (paths.isEmpty) return;
+  final l10n = AppLocalizations.of(context)!;
+  await showErrorSheet(
+    context,
+    icon: ErrorSheetIcon.error,
+    title: l10n.oldNotRemovedTitle(p.basename(paths.first)),
+    message: l10n.oldNotRemovedMessage,
+  );
 }
 
 /// "Copying 3 items · 45%" (or Moving) with CANCEL while a paste runs;

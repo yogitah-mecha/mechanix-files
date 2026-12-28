@@ -12,6 +12,10 @@ class CopyProgress {
 
   bool _cancelled = false;
 
+  /// Items a replace put in place whose old version couldn't be fully
+  /// deleted; what's left stays hidden beside them.
+  final List<String> oldNotRemoved = [];
+
   bool get isCancelled => _cancelled;
 
   /// Stops the copy after the current chunk; the partly written file is

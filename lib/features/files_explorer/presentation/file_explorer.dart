@@ -139,6 +139,8 @@ class FileExplorerPageState extends State<FileExplorerPage> {
   }
 
   void _onEntitiesChanged() {
+    // A newly opened folder starts empty: wait for its items.
+    if (controller.paginatedEntities.value.isEmpty) return;
     if (_shouldRestoreScroll) {
       _shouldRestoreScroll = false;
       final targetOffset = _scrollPositions[currentPath] ?? 0.0;
