@@ -604,6 +604,28 @@ void main() {
       expect(names('/dest'), ['a.txt']);
     });
 
+    test('a folder replaces a folder, leaving nothing hidden', () async {
+      fs.file('/src/f/new.txt').createSync(recursive: true);
+      fs.file('/dest/f/old.txt').createSync(recursive: true);
+
+      await repo.copyEntities(['/src/f'], '/dest');
+
+      expect(names('/dest/f'), ['new.txt']);
+      expect(names('/dest'), ['f']);
+    });
+
+    test('a file replaces a folder', () async {
+      fs.file('/src/x')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('new');
+      fs.file('/dest/x/old.txt').createSync(recursive: true);
+
+      await repo.moveEntities(['/src/x'], '/dest');
+
+      expect(fs.file('/dest/x').readAsStringSync(), 'new');
+      expect(names('/dest'), ['x']);
+    });
+
     test('a move within one storage replaces the old item', () async {
       fs.file('/src/a.txt')
         ..createSync(recursive: true)

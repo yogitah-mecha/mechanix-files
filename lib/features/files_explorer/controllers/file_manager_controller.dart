@@ -19,6 +19,10 @@ class FileManagerController {
   final ValueNotifier<List<FileSystemEntity>> paginatedEntities =
       ValueNotifier<List<FileSystemEntity>>([]);
 
+  /// True while a newly opened folder is being read; its list is empty
+  /// until then.
+  final ValueNotifier<bool> loading = ValueNotifier<bool>(false);
+
   static const int _pageSize = 20;
 
   final List<FileSystemEntity> _allEntities = [];
@@ -174,8 +178,19 @@ class FileManagerController {
     }
     if (_disposed) return;
 
+    final otherFolder = entity.path != _path.value;
     _updatePath(entity.path);
     final load = ++_loadId;
+
+    // A reload keeps showing the folder; another folder starts empty, so
+    // the previous one's items don't show under its name.
+    if (otherFolder) {
+      _allEntities.clear();
+      _info.clear();
+      _filteredEntities = [];
+      paginatedEntities.value = [];
+      loading.value = true;
+    }
 
     try {
       final listed = await _readFolder(entity.path);
@@ -199,6 +214,8 @@ class FileManagerController {
       _filteredEntities = [];
       paginatedEntities.value = [];
       _stopWatching();
+    } finally {
+      if (!_disposed && load == _loadId) loading.value = false;
     }
   }
 
@@ -400,6 +417,7 @@ class FileManagerController {
     _stopWatching();
     _path.dispose();
     paginatedEntities.dispose();
+    loading.dispose();
     titleNotifier.dispose();
     _sort.dispose();
     _visibleCounts.clear();

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'package:file/file.dart';
 import 'package:file/local.dart';
 import 'package:mechanix_files/core/constants/errno.dart';
@@ -248,7 +249,12 @@ class FileRepositoryImpl implements FileRepository {
         await _deleteQuietly(partPath);
         break;
       }
-      await _swapIn(partPath, destPath);
+      try {
+        await _putInPlace(partPath, destPath);
+      } catch (_) {
+        await _deleteQuietly(partPath);
+        rethrow;
+      }
       // After the swap, so a failed swap can still delete the copy.
       await _keepFoldersMetadata(folders, from: partPath, to: destPath);
     }
@@ -256,18 +262,18 @@ class FileRepositoryImpl implements FileRepository {
   }
 
   /// Copies a file, folder or link (as a link). Special files and broken
-  /// links go to [skipped], folders to [folders]. [durable]: synced to disk.
+  /// links go to [skipped], folders to [folders]. [checked]: size-checked.
   Future<void> _copyItem(
     String srcPath,
     String destPath,
     CopyProgress? progress,
     List<String> skipped,
     List<_CopiedFolder> folders, {
-    bool durable = false,
+    bool checked = false,
   }) async {
     final type = await _fs.type(srcPath, followLinks: false);
     if (type == FileSystemEntityType.file) {
-      await _copyFile(_fs.file(srcPath), destPath, progress, durable: durable);
+      await _copyFile(_fs.file(srcPath), destPath, progress, checked: checked);
     } else if (type == FileSystemEntityType.directory) {
       await _copyDirectory(
         _fs.directory(srcPath),
@@ -275,7 +281,7 @@ class FileRepositoryImpl implements FileRepository {
         progress,
         skipped,
         folders,
-        durable: durable,
+        checked: checked,
       );
     } else if (type == FileSystemEntityType.link) {
       await _copyLink(
@@ -283,7 +289,7 @@ class FileRepositoryImpl implements FileRepository {
         destPath,
         progress,
         skipped,
-        durable: durable,
+        checked: checked,
       );
     } else {
       // Pipes, sockets, devices, or gone meanwhile.
@@ -297,7 +303,7 @@ class FileRepositoryImpl implements FileRepository {
     CopyProgress? progress,
     List<String> skipped,
     List<_CopiedFolder> folders, {
-    bool durable = false,
+    bool checked = false,
   }) async {
     if (!await destination.exists()) {
       await _on(
@@ -321,7 +327,7 @@ class FileRepositoryImpl implements FileRepository {
         progress,
         skipped,
         folders,
-        durable: durable,
+        checked: checked,
       );
     }
     // Inner folders first, so dates are set after contents.
@@ -335,7 +341,7 @@ class FileRepositoryImpl implements FileRepository {
     String destPath,
     CopyProgress? progress,
     List<String> skipped, {
-    bool durable = false,
+    bool checked = false,
   }) async {
     final target = await _on(TransferEnd.source, link.path, link.target);
     try {
@@ -352,22 +358,22 @@ class FileRepositoryImpl implements FileRepository {
         _fs.file(link.path),
         destPath,
         progress,
-        durable: durable,
+        checked: checked,
       );
     } else {
       skipped.add(link.path);
     }
   }
 
-  /// Copies one file, removing a partial copy. With progress or [durable]
-  /// it's copied in chunks and size-checked; [durable] also syncs it.
+  /// Copies one file, removing a partial copy. With progress or [checked]
+  /// it's copied in chunks and size-checked.
   Future<void> _copyFile(
     File source,
     String destPath,
     CopyProgress? progress, {
-    bool durable = false,
+    bool checked = false,
   }) async {
-    if (progress == null && !durable) {
+    if (progress == null && !checked) {
       try {
         await source.copy(destPath);
         await _keepFileMetadata(source, destPath);
@@ -415,9 +421,6 @@ class FileRepositoryImpl implements FileRepository {
         progress?.addBytes(chunk.length);
       }
       if (reachedEnd) {
-        if (durable) {
-          await _on(TransferEnd.destination, destPath, written.flush);
-        }
         final size = await _on(
           TransferEnd.destination,
           destPath,
@@ -479,18 +482,37 @@ class FileRepositoryImpl implements FileRepository {
     }
   }
 
-  /// Puts the complete [partPath] in place of [destPath].
-  Future<void> _swapIn(String partPath, String destPath) async {
+  /// Puts [newPath] in place of the item at [destPath], so one of the two
+  /// is always there. A file goes straight over the old one; otherwise the
+  /// old item is renamed aside first and deleted last.
+  Future<void> _putInPlace(String newPath, String destPath) async {
+    Future<void> rename(String from, String to) => _on(
+      TransferEnd.destination,
+      destPath,
+      () async => (await _entityAt(from)).rename(to),
+    );
+    final hasFolder = {
+      await _fs.type(newPath, followLinks: false),
+      await _fs.type(destPath, followLinks: false),
+    }.contains(FileSystemEntityType.directory);
+    if (!hasFolder) {
+      await rename(newPath, destPath);
+      return;
+    }
+
+    final asidePath = _hiddenBeside(destPath, 'old');
+    await rename(destPath, asidePath);
     try {
-      await _deleteAt(TransferEnd.destination, destPath);
-      await _on(
-        TransferEnd.destination,
-        destPath,
-        () async => (await _entityAt(partPath)).rename(destPath),
-      );
+      await rename(newPath, destPath);
     } catch (_) {
-      await _deleteQuietly(partPath);
+      await _renameQuietly(asidePath, destPath);
       rethrow;
+    }
+    try {
+      await _deleteAt(TransferEnd.destination, asidePath);
+    } on TransferException catch (e) {
+      // Replaced; only the old copy couldn't go.
+      AppLogger.e('Old $destPath left at $asidePath', error: e);
     }
   }
 
@@ -502,9 +524,12 @@ class FileRepositoryImpl implements FileRepository {
   }
 
   /// Hidden name beside [destPath] for its replacement.
-  String _partPath(String destPath) => p.join(
-    p.dirname(destPath),
-    '.${p.basename(destPath)}.part-${DateTime.now().microsecondsSinceEpoch}',
+  String _partPath(String destPath) => _hiddenBeside(destPath, 'part');
+
+  /// Hidden, unused name beside [path], tagged [tag].
+  String _hiddenBeside(String path, String tag) => p.join(
+    p.dirname(path),
+    '.${p.basename(path)}.$tag-${DateTime.now().microsecondsSinceEpoch}',
   );
 
   /// Anything at [path], broken links included.
@@ -603,92 +628,133 @@ class FileRepositoryImpl implements FileRepository {
     ConflictResolutionStrategy strategy = ConflictResolutionStrategy.replace,
     CopyProgress? progress,
   }) async {
-    for (final path in sourcePaths) {
-      if (progress?.isCancelled ?? false) return;
-      final newPath = p.join(destinationPath, p.basename(path));
-
-      // Skip if the source and destination paths are the same.
-      if (p.normalize(path) == p.normalize(newPath)) continue;
-
-      final replacing = await _exists(newPath);
-      if (replacing) {
-        if (strategy == ConflictResolutionStrategy.skip) continue;
-        _checkNotReplacingSource(path, newPath);
-      }
-
-      // A replaced item stays until its replacement is in place.
-      final target = replacing ? _partPath(newPath) : newPath;
-      final entity = await _entityAt(path);
-      final folders = <_CopiedFolder>[];
-      var crossDevice = false;
-      try {
-        await entity.rename(target);
-      } on FileSystemException catch (e) {
-        if (e.osError?.errorCode != Errno.crossDevice) {
-          throw _renameFailure(e, path, destinationPath);
-        }
-        crossDevice = true;
-      }
-
-      if (crossDevice) {
-        // Another storage: copy, then delete the original, as KDE does.
-        // A failed or cancelled copy is removed; the original stays.
-        final skipped = <String>[];
-        try {
-          if (progress != null) {
-            progress.totalBytes ??= await _totalBytes([path], progress);
-          }
-          await _copyItem(
-            path,
-            target,
-            progress,
-            skipped,
-            folders,
-            durable: true,
-          );
-          if (skipped.isNotEmpty) {
-            throw TransferException(
-              TransferEnd.source,
-              skipped.first,
-              FileSystemException("Can't be copied", skipped.first),
-            );
-          }
-        } catch (_) {
-          await _deleteQuietly(target);
-          rethrow;
-        }
-        if (progress?.isCancelled ?? false) {
-          await _deleteQuietly(target);
-          return;
+    // Originals copied to another storage; deleted after one sync, so a
+    // drive pulled out early can't lose them.
+    final copiedOriginals = <String>[];
+    try {
+      for (final path in sourcePaths) {
+        if (progress?.isCancelled ?? false) return;
+        if (await _moveOne(path, destinationPath, strategy, progress)) {
+          copiedOriginals.add(path);
         }
       }
-
-      if (replacing) {
-        try {
-          await _deleteAt(TransferEnd.destination, newPath);
-          await _on(
-            TransferEnd.destination,
-            newPath,
-            () async => (await _entityAt(target)).rename(newPath),
-          );
-        } catch (_) {
-          // Undo: the copy goes, or the moved item returns.
-          if (crossDevice) {
-            await _deleteQuietly(target);
-          } else {
-            await _renameQuietly(target, path);
-          }
-          rethrow;
-        }
-      }
-
-      if (crossDevice) {
-        // Last, so a failed replace can still delete the copy.
-        await _keepFoldersMetadata(folders, from: target, to: newPath);
-        await _deleteAt(TransferEnd.source, path);
-      }
+    } finally {
+      await _deleteOriginals(copiedOriginals, destinationPath);
     }
     _finish(progress);
+  }
+
+  /// Moves [path] into [destinationPath]; true if it was copied to another
+  /// storage, so the original still has to go.
+  Future<bool> _moveOne(
+    String path,
+    String destinationPath,
+    ConflictResolutionStrategy strategy,
+    CopyProgress? progress,
+  ) async {
+    final newPath = p.join(destinationPath, p.basename(path));
+
+    // Skip if the source and destination paths are the same.
+    if (p.normalize(path) == p.normalize(newPath)) return false;
+
+    final replacing = await _exists(newPath);
+    if (replacing) {
+      if (strategy == ConflictResolutionStrategy.skip) return false;
+      _checkNotReplacingSource(path, newPath);
+    }
+
+    // A replaced item stays until its replacement is in place.
+    final target = replacing ? _partPath(newPath) : newPath;
+    final entity = await _entityAt(path);
+    final folders = <_CopiedFolder>[];
+    var crossDevice = false;
+    try {
+      await entity.rename(target);
+    } on FileSystemException catch (e) {
+      if (e.osError?.errorCode != Errno.crossDevice) {
+        throw _renameFailure(e, path, destinationPath);
+      }
+      crossDevice = true;
+    }
+
+    if (crossDevice) {
+      // Another storage: copy, then delete the original, as KDE does.
+      // A failed or cancelled copy is removed; the original stays.
+      final skipped = <String>[];
+      try {
+        if (progress != null) {
+          progress.totalBytes ??= await _totalBytes([path], progress);
+        }
+        await _copyItem(
+          path,
+          target,
+          progress,
+          skipped,
+          folders,
+          checked: true,
+        );
+        if (skipped.isNotEmpty) {
+          throw TransferException(
+            TransferEnd.source,
+            skipped.first,
+            FileSystemException("Can't be copied", skipped.first),
+          );
+        }
+      } catch (_) {
+        await _deleteQuietly(target);
+        rethrow;
+      }
+      if (progress?.isCancelled ?? false) {
+        await _deleteQuietly(target);
+        return false;
+      }
+    }
+
+    if (replacing) {
+      try {
+        await _putInPlace(target, newPath);
+      } catch (_) {
+        // Undo: the copy goes, or the moved item returns.
+        if (crossDevice) {
+          await _deleteQuietly(target);
+        } else {
+          await _renameQuietly(target, path);
+        }
+        rethrow;
+      }
+    }
+
+    if (crossDevice) {
+      // Last, so a failed replace can still delete the copy.
+      await _keepFoldersMetadata(folders, from: target, to: newPath);
+    }
+    return crossDevice;
+  }
+
+  /// Deletes [originals] once their copies in [destinationPath] are on its
+  /// disk.
+  Future<void> _deleteOriginals(
+    List<String> originals,
+    String destinationPath,
+  ) async {
+    if (originals.isEmpty) return;
+    await _syncStorage(destinationPath);
+    for (final path in originals) {
+      await _deleteAt(TransferEnd.source, path);
+    }
+  }
+
+  /// Waits until everything written to [path]'s storage is on its disk.
+  Future<void> _syncStorage(String path) async {
+    // Uses libc, which in-memory file systems (tests) don't have.
+    if (_fs is! LocalFileSystem) return;
+    if (!await _syncFileSystem(path)) {
+      throw TransferException(
+        TransferEnd.destination,
+        path,
+        FileSystemException('Not written to disk', path),
+      );
+    }
   }
 
   /// A failed rename needs write access to both folders: the one that
@@ -720,3 +786,7 @@ class FileRepositoryImpl implements FileRepository {
     return dirExists;
   }
 }
+
+/// [syncFileSystemOf] in an isolate: a slow USB drive can take a while.
+Future<bool> _syncFileSystem(String path) =>
+    Isolate.run(() => syncFileSystemOf(path));

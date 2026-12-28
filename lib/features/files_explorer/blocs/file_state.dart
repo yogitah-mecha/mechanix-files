@@ -20,6 +20,9 @@ class FilesState extends Equatable {
   /// Items the current paste has copied or moved, for "N items copied".
   final int pastedCount;
 
+  /// The current paste was cancelled while replacing.
+  final bool pasteCancelled;
+
   final String currentSortBy;
   final bool isAscending;
 
@@ -41,6 +44,7 @@ class FilesState extends Equatable {
     this.isMoveMode = false,
     this.movedPaths = const [],
     this.pastedCount = 0,
+    this.pasteCancelled = false,
 
     this.currentSortBy = '',
     this.isAscending = false,
@@ -67,6 +71,7 @@ class FilesState extends Equatable {
     bool? isMoveMode,
     List<String>? movedPaths,
     int? pastedCount,
+    bool? pasteCancelled,
 
     String? currentSortBy,
     bool? isAscending,
@@ -86,6 +91,7 @@ class FilesState extends Equatable {
       isMoveMode: isMoveMode ?? this.isMoveMode,
       movedPaths: movedPaths ?? this.movedPaths,
       pastedCount: pastedCount ?? this.pastedCount,
+      pasteCancelled: pasteCancelled ?? this.pasteCancelled,
       currentSortBy: currentSortBy ?? this.currentSortBy,
       isAscending: isAscending ?? this.isAscending,
       fileDetails: fileDetails ?? this.fileDetails,
@@ -108,6 +114,7 @@ class FilesState extends Equatable {
     isMoveMode,
     movedPaths,
     pastedCount,
+    pasteCancelled,
     currentSortBy,
     fileDetails,
     conflictingPaths,

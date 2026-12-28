@@ -73,6 +73,34 @@ void main() {
     expect(shown(), ['from_b.txt']);
   });
 
+  test('another folder shows loading, not the previous folder', () async {
+    fs.file('/a/from_a.txt').createSync(recursive: true);
+    fs.file('/b/from_b.txt').createSync(recursive: true);
+    await controller.openDirectory(fs.directory('/a'));
+
+    final opening = controller.openDirectory(fs.directory('/b'));
+    expect(controller.loading.value, isTrue);
+    expect(shown(), isEmpty);
+    await opening;
+
+    expect(controller.loading.value, isFalse);
+    expect(shown(), ['from_b.txt']);
+  });
+
+  test('a reload keeps the folder shown', () async {
+    fs.file('/a/x.txt').createSync(recursive: true);
+    await controller.openDirectory(fs.directory('/a'));
+    var showedLoading = false;
+    controller.loading.addListener(
+      () => showedLoading |= controller.loading.value,
+    );
+
+    await controller.reload();
+
+    expect(showedLoading, isFalse);
+    expect(shown(), ['x.txt']);
+  });
+
   test('loads after dispose are dropped', () async {
     fs.directory('/home').createSync();
     final closed = FileManagerController()..dispose();

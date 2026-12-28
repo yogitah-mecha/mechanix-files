@@ -45,31 +45,16 @@ class ExplorerListSection extends StatelessWidget {
               valueListenable: controller.paginatedEntities,
               builder: (context, entities, _) {
                 if (entities.isEmpty) {
-                  final l10n = AppLocalizations.of(context)!;
-
-                  // An empty folder, with a hint.
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.emptyFolderMessage,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colorScheme.onSurface,
-                            fontFamily: MechanixFontFamily.geist,
-                            fontWeight: FontWeight.w300,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.emptyFolderHint,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontFamily: MechanixFontFamily.geist,
-                          ),
-                        ),
-                      ],
-                    ),
+                  // Still reading a newly opened folder, or empty.
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: controller.loading,
+                    builder:
+                        (context, loading, _) =>
+                            loading
+                                ? const Center(
+                                  child: CircularProgressIndicator(),
+                                )
+                                : const _EmptyFolder(),
                   );
                 }
 
@@ -213,6 +198,42 @@ class FileIconTile extends StatelessWidget {
         AssetImage(icon),
         size: 24,
         color: colorScheme.onSurface,
+      ),
+    );
+  }
+}
+
+/// An empty folder, with a hint.
+class _EmptyFolder extends StatelessWidget {
+  const _EmptyFolder();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.emptyFolderMessage,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: colorScheme.onSurface,
+              fontFamily: MechanixFontFamily.geist,
+              fontWeight: FontWeight.w300,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.emptyFolderHint,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontFamily: MechanixFontFamily.geist,
+            ),
+          ),
+        ],
       ),
     );
   }

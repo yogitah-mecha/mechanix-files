@@ -60,11 +60,19 @@ class ContinueCopyWithConflictResolution extends FilesEvent {
   final ConflictResolutionStrategy strategy;
   final FileManagerController? controller;
 
+  /// Completed when this copy ends, however it ends.
+  final Completer<void>? completer;
+
+  /// Progress and CANCEL for a replace.
+  final CopyProgress? progress;
+
   ContinueCopyWithConflictResolution({
     required this.sourcePaths,
     required this.destinationPath,
     required this.strategy,
     required this.controller,
+    this.completer,
+    this.progress,
   });
 }
 

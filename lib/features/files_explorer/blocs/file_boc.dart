@@ -119,7 +119,14 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
 
   Future<void> _onCopy(Copy event, Emitter<FilesState> emit) async {
     try {
-      emit(state.copyWith(loading: true, error: null, pastedCount: 0));
+      emit(
+        state.copyWith(
+          loading: true,
+          error: null,
+          pastedCount: 0,
+          pasteCancelled: false,
+        ),
+      );
 
       // No access or no room: nothing is copied.
       final blocked = await fileRepository.checkBeforeStart(
@@ -208,7 +215,25 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
         resolvedPaths,
         event.destinationPath,
         strategy: event.strategy,
+        progress: event.progress,
       );
+
+      // Cancelled: the old items stay; the rest aren't asked about.
+      if (event.progress?.isCancelled ?? false) {
+        await event.controller?.reload();
+        emit(
+          state.copyWith(
+            conflictingPaths: [],
+            conflictDestinationPath: '',
+            isCopyMode: false,
+            copiedPaths: [],
+            loading: false,
+            pasteCancelled: true,
+          ),
+        );
+        return;
+      }
+
       final pastedCount =
           state.pastedCount +
           (event.strategy == ConflictResolutionStrategy.replace
@@ -256,12 +281,21 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
           isCopyMode: remainingConflicts.isNotEmpty,
         ),
       );
+    } finally {
+      event.completer?.complete();
     }
   }
 
   Future<void> _onMove(Move event, Emitter<FilesState> emit) async {
     try {
-      emit(state.copyWith(loading: true, error: null, pastedCount: 0));
+      emit(
+        state.copyWith(
+          loading: true,
+          error: null,
+          pastedCount: 0,
+          pasteCancelled: false,
+        ),
+      );
 
       // No access or no room: nothing is moved.
       final blocked = await fileRepository.checkBeforeStart(
@@ -402,6 +436,9 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
     }
   }
 
+  // Starting or ending a mode drops conflicts left by a stopped paste, so
+  // the next one doesn't ask about them.
+
   void _onStartCopyMode(StartCopyMode event, Emitter<FilesState> emit) {
     emit(
       state.copyWith(
@@ -409,12 +446,21 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
         copiedPaths: event.copiedPaths,
         isMoveMode: false,
         movedPaths: [],
+        conflictingPaths: [],
+        conflictDestinationPath: '',
       ),
     );
   }
 
   void _onCancelCopyMode(CancelCopyMode event, Emitter<FilesState> emit) {
-    emit(state.copyWith(isCopyMode: false, copiedPaths: []));
+    emit(
+      state.copyWith(
+        isCopyMode: false,
+        copiedPaths: [],
+        conflictingPaths: [],
+        conflictDestinationPath: '',
+      ),
+    );
   }
 
   void _onStartMoveMode(StartMoveMode event, Emitter<FilesState> emit) {
@@ -424,12 +470,21 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
         movedPaths: event.movedPaths,
         isCopyMode: false,
         copiedPaths: [],
+        conflictingPaths: [],
+        conflictDestinationPath: '',
       ),
     );
   }
 
   void _onCancelMoveMode(CancelMoveMode event, Emitter<FilesState> emit) {
-    emit(state.copyWith(isMoveMode: false, movedPaths: []));
+    emit(
+      state.copyWith(
+        isMoveMode: false,
+        movedPaths: [],
+        conflictingPaths: [],
+        conflictDestinationPath: '',
+      ),
+    );
   }
 
   Future<void> _onFetchFileDetails(

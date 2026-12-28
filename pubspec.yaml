@@ -71,6 +71,7 @@ dependencies:
   docx_file_viewer: ^1.1.0
   show_fps: ^1.1.0
   dbus: ^0.7.14
+  ffi: ^2.2.0
   widgets:
     git:
       url: https://github.com/mecha-org/mechanix.dart.git

@@ -264,6 +264,41 @@ void main() {
       expect: () => [bloc.state.copyWith(isMoveMode: false, movedPaths: [])],
     );
 
+    // A move stopped partway leaves its other conflicts; the next copy
+    // mustn't ask about them (Replace would overwrite the old destination).
+    blocTest<FilesBloc, FilesState>(
+      'cancelling move mode drops conflicts left by a stopped move',
+      build: () => bloc,
+      seed:
+          () => const FilesState(
+            conflictDestinationPath: '/dest',
+            isMoveMode: true,
+            movedPaths: ['/a', '/b'],
+            conflictingPaths: ['/b'],
+          ),
+      act: (bloc) => bloc.add(CancelMoveMode()),
+      expect: () => [const FilesState(conflictDestinationPath: '')],
+    );
+
+    blocTest<FilesBloc, FilesState>(
+      'starting copy mode drops old conflicts',
+      build: () => bloc,
+      seed:
+          () => const FilesState(
+            conflictDestinationPath: '/dest',
+            conflictingPaths: ['/b'],
+          ),
+      act: (bloc) => bloc.add(StartCopyMode(const ['/c'])),
+      expect:
+          () => [
+            const FilesState(
+              conflictDestinationPath: '',
+              isCopyMode: true,
+              copiedPaths: ['/c'],
+            ),
+          ],
+    );
+
     blocTest<FilesBloc, FilesState>(
       'emits conflict state when Copy has conflicts',
       build: () {

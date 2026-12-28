@@ -381,15 +381,30 @@ Future<void> resolveCopyConflicts({
       choice == null || choice.applyToAll
           ? conflictingPaths
           : [conflictingPaths.first];
+  if (!context.mounted) return;
 
+  // Replacing copies, so it shows progress and CANCEL like a paste.
+  final l10n = AppLocalizations.of(context)!;
+  final completer = Completer<void>();
+  final bar =
+      strategy == ConflictResolutionStrategy.skip
+          ? null
+          : PasteProgressBar(
+            context,
+            (percent) => l10n.copyingItems(paths.length, percent),
+          );
   bloc.add(
     ContinueCopyWithConflictResolution(
       sourcePaths: paths,
       destinationPath: destinationPath,
       strategy: strategy,
       controller: controller,
+      completer: completer,
+      progress: bar?.progress,
     ),
   );
+  await completer.future;
+  bar?.close();
 }
 
 /// "Copying 3 items · 45%" (or Moving) with CANCEL while a paste runs;

@@ -375,17 +375,15 @@ class FileExplorerPageState extends State<FileExplorerPage> {
                 !state.isCopyMode &&
                 _resolvingCopyConflicts) {
               _resolvingCopyConflicts = false;
-              if (state.pastedCount > 0) {
-                showAppSnackbar(
-                  context,
-                  AppLocalizations.of(context)!.itemsCopied(state.pastedCount),
-                );
-              } else {
-                showAppSnackbar(
-                  context,
-                  AppLocalizations.of(context)!.noItemsCopied,
-                );
-              }
+              final l10n = AppLocalizations.of(context)!;
+              showAppSnackbar(
+                context,
+                state.pasteCancelled
+                    ? l10n.copyCancelled
+                    : state.pastedCount > 0
+                    ? l10n.itemsCopied(state.pastedCount)
+                    : l10n.noItemsCopied,
+              );
 
               context.read<FilesBloc>().add(CancelCopyMode());
               modeNotifier.value = ExplorerMode.browsing;
