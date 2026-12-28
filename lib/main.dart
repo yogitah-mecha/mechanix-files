@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:show_fps/show_fps.dart';
 import 'package:widgets/widgets.dart';
 
 void main() {
@@ -81,7 +80,8 @@ class FilesApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showFps = Platform.environment['SHOW_FPS'] == 'true';
+    // Enable it to check run time fps with show_fps dependency
+    // final showFps = Platform.environment['SHOW_FPS'] == 'true';
 
     return MechanixTheme(
       builder: (context, theme, child) {
@@ -89,16 +89,16 @@ class FilesApp extends StatelessWidget {
 
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          builder:
-              showFps
-                  ? (context, child) {
-                    return ShowFPS(
-                      visible: showFps,
-                      showChart: false,
-                      child: child!,
-                    );
-                  }
-                  : null,
+          // builder:
+          //     showFps
+          //         ? (context, child) {
+          //           return ShowFPS(
+          //             visible: showFps,
+          //             showChart: false,
+          //             child: child!,
+          //           );
+          //         }
+          //         : null,
           theme: darkTheme,
           darkTheme: darkTheme,
           themeMode: theme.mode,
