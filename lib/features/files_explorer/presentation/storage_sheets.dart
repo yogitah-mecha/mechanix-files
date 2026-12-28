@@ -39,7 +39,10 @@ Future<void> showNotEnoughSpaceSheet(
 }
 
 /// Padlock sheet, e.g. "Can't copy here · You don't have permission."
-Future<void> showNotAllowedSheet(BuildContext context, {required String title}) {
+Future<void> showNotAllowedSheet(
+  BuildContext context, {
+  required String title,
+}) {
   return showErrorSheet(
     context,
     icon: ErrorSheetIcon.lock,

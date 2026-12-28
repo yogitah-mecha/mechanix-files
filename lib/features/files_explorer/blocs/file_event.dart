@@ -141,4 +141,3 @@ class ChangeSort extends FilesEvent {
 }
 
 class CancelExtractMode extends FilesEvent {}
-

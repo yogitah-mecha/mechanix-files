@@ -44,7 +44,10 @@ void main() {
     }
 
     Finder findItemTile(String name) {
-      return find.ancestor(of: findItem(name), matching: find.byType(MechanixListTile));
+      return find.ancestor(
+        of: findItem(name),
+        matching: find.byType(MechanixListTile),
+      );
     }
 
     setUp(() {

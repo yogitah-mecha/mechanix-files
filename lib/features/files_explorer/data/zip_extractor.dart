@@ -233,10 +233,7 @@ class ZipExtractor {
 
     if (failure != null) {
       // Wait for the killed worker to stop before cleaning up.
-      await exited.future.timeout(
-        const Duration(seconds: 5),
-        onTimeout: () {},
-      );
+      await exited.future.timeout(const Duration(seconds: 5), onTimeout: () {});
     }
     messages.close();
 
@@ -414,9 +411,7 @@ void _extractWorker(_ExtractJob job) {
       // Only executables need more than 0644; owner keeps read/write.
       final permissions = entry.unixPermissions;
       if (permissions & 0x49 != 0) {
-        executables
-            .putIfAbsent(permissions | 0x180, () => [])
-            .add(outPath);
+        executables.putIfAbsent(permissions | 0x180, () => []).add(outPath);
       }
 
       written += entry.size;

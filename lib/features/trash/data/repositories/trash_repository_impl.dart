@@ -436,10 +436,7 @@ class TrashRepositoryImpl implements TrashRepository {
     await for (final info in infoDir.list(followLinks: false)) {
       final fileName = p.basename(info.path);
       if (info is! File || !fileName.endsWith('.trashinfo')) continue;
-      final name = fileName.substring(
-        0,
-        fileName.length - '.trashinfo'.length,
-      );
+      final name = fileName.substring(0, fileName.length - '.trashinfo'.length);
       final type = await _fs.type(
         p.join(location.filesDir, name),
         followLinks: false,

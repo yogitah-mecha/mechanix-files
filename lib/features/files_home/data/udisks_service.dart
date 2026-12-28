@@ -161,7 +161,8 @@ class UDisksService {
       if (_bool(block['HintIgnore'])) return;
 
       final drivePath = _objectPath(block['Drive']);
-      final drive = drivePath == null ? null : _objects[drivePath]?[_driveIface];
+      final drive =
+          drivePath == null ? null : _objects[drivePath]?[_driveIface];
       if (drive == null) return;
       final isUsb = _string(drive['ConnectionBus']) == 'usb';
       if (!isUsb && !_bool(drive['Removable'])) return;

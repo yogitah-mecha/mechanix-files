@@ -111,9 +111,7 @@ List<String> _idPaths(String id) {
   final parts = id.split('-');
   final paths = <String>[id];
   for (var i = 1; i < parts.length; i++) {
-    paths.add(
-      [...parts.sublist(0, i), parts.sublist(i).join('-')].join('/'),
-    );
+    paths.add([...parts.sublist(0, i), parts.sublist(i).join('-')].join('/'));
   }
   return paths;
 }

@@ -44,8 +44,8 @@ class TrashBloc extends Bloc<TrashEvent, TrashState> {
   }
 
   Future<void> _onMoveToTrash(MoveToTrash event, Emitter<TrashState> emit) =>
-      // Relisting also starts watching a drive trash created by this move.
-      _run(() => trashRepository.moveToTrash(event.paths), event.completer, emit);
+  // Relisting also starts watching a drive trash created by this move.
+  _run(() => trashRepository.moveToTrash(event.paths), event.completer, emit);
 
   Future<void> _onRestoreFromTrash(
     RestoreFromTrash event,
@@ -81,10 +81,8 @@ class TrashBloc extends Bloc<TrashEvent, TrashState> {
   /// Not in a trash, so nothing to relist.
   Future<void> _onDeletePaths(DeletePaths event, Emitter<TrashState> emit) =>
       _run(
-        () => trashRepository.deletePaths(
-          event.paths,
-          progress: event.progress,
-        ),
+        () =>
+            trashRepository.deletePaths(event.paths, progress: event.progress),
         event.completer,
         emit,
         relist: false,

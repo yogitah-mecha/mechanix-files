@@ -72,7 +72,9 @@ class TrashSizes {
     }
 
     if (toMeasure.isNotEmpty) {
-      final sizes = await _measure([for (final dir in toMeasure) dir.trashedPath]);
+      final sizes = await _measure([
+        for (final dir in toMeasure) dir.trashedPath,
+      ]);
       for (final dir in toMeasure) {
         final size = sizes[dir.trashedPath] ?? 0;
         total += size;

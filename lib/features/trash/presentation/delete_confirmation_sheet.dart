@@ -93,9 +93,7 @@ Future<bool?> showDeleteItemsConfirmationSheet(
   return showDeletePermanentlyConfirmationSheet(
     context,
     title:
-        count == 1
-            ? l10n.deleteNamedItem(name)
-            : l10n.deleteCountItems(count),
+        count == 1 ? l10n.deleteNamedItem(name) : l10n.deleteCountItems(count),
     message:
         count == 1
             ? (isFolder

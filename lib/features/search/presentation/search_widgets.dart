@@ -8,11 +8,8 @@ class PlainTextEditingController extends TextEditingController {
     required BuildContext context,
     TextStyle? style,
     required bool withComposing,
-  }) => super.buildTextSpan(
-    context: context,
-    style: style,
-    withComposing: false,
-  );
+  }) =>
+      super.buildTextSpan(context: context, style: style, withComposing: false);
 }
 
 /// Decoration for a search field in a header: no border, fill or padding

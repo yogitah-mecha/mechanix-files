@@ -56,8 +56,7 @@ Uint8List? id3Artwork(Uint8List tag) {
   if (flags & 0x40 != 0) {
     if (pos + 4 > tag.length) return null;
     // Extended header: v2.4 size includes itself; v2.3 doesn't.
-    final extSize =
-        major == 4 ? _syncsafe(tag, pos) : _uint32(tag, pos) + 4;
+    final extSize = major == 4 ? _syncsafe(tag, pos) : _uint32(tag, pos) + 4;
     pos += extSize;
   }
 

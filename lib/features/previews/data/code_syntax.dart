@@ -270,7 +270,8 @@ void _workerMain((SendPort, String, List<String>) args) {
     final count =
         (lines.length + CodeSyntaxHighlighter._chunkLines - 1) ~/
         CodeSyntaxHighlighter._chunkLines;
-    bool open(int chunk) => chunk >= 0 && chunk < count && !done.contains(chunk);
+    bool open(int chunk) =>
+        chunk >= 0 && chunk < count && !done.contains(chunk);
     for (var chunk = visibleFirst; chunk <= visibleLast; chunk++) {
       if (open(chunk)) return chunk;
     }

@@ -3,10 +3,7 @@ part of 'file_explorer.dart';
 /// Copy, cut, move and paste in the explorer, and their error sheets.
 extension ExplorerMoveActions on FileExplorerPageState {
   /// Shows the no-space or no-permission sheet; false for other errors.
-  bool _showOperationError(
-    AppLocalizations l10n,
-    FileOperationError failure,
-  ) {
+  bool _showOperationError(AppLocalizations l10n, FileOperationError failure) {
     final copying = failure.operation == FileOperation.copy;
     if (failure.replacesSource) {
       showAppSnackbar(

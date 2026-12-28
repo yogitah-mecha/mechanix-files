@@ -103,7 +103,11 @@ String editedCopyPath(FileSystem fs, String path) {
       .replaceFirst(RegExp(r' \(edited(?: \d+)?\)$'), '');
 
   var candidate = p.join(dir, '$base (edited)$ext');
-  for (var n = 2; fs.typeSync(candidate) != FileSystemEntityType.notFound; n++) {
+  for (
+    var n = 2;
+    fs.typeSync(candidate) != FileSystemEntityType.notFound;
+    n++
+  ) {
     candidate = p.join(dir, '$base (edited $n)$ext');
   }
   return candidate;

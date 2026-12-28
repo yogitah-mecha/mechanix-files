@@ -26,7 +26,6 @@ void main() {
   late String srcPath;
   late String destPath;
 
-
   Finder findIconButtonByAsset(String assetPath) {
     return find.byWidgetPredicate((widget) {
       if (widget is! MechanixIconButton) return false;
@@ -34,9 +33,7 @@ void main() {
       final icon = widget.icon;
 
       return icon is ImageIcon &&
-
           icon.image is AssetImage &&
-
           (icon.image as AssetImage).assetName == assetPath;
     });
   }
@@ -60,7 +57,6 @@ void main() {
     await tester.tap(item);
   }
 
-
   Finder findItem(String name) {
     // A row's name; its MiddleEllipsisText also builds a Text with it.
     return find.byWidgetPredicate(
@@ -69,7 +65,10 @@ void main() {
   }
 
   Finder findItemTile(String name) {
-    return find.ancestor(of: findItem(name), matching: find.byType(MechanixListTile));
+    return find.ancestor(
+      of: findItem(name),
+      matching: find.byType(MechanixListTile),
+    );
   }
 
   setUp(() {
@@ -338,7 +337,9 @@ void main() {
         expect(findItemTile(testItemName), findsNothing);
 
         // Reset filesystem state
-        if (fs.directory('${AppPaths.trashFilesDir}/$testItemName').existsSync()) {
+        if (fs
+            .directory('${AppPaths.trashFilesDir}/$testItemName')
+            .existsSync()) {
           fs
               .directory('${AppPaths.trashFilesDir}/$testItemName')
               .deleteSync(recursive: true);
@@ -354,53 +355,52 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Compress shows the name sheet with the suggested zip name',
-      (WidgetTester tester) async {
-        app.main();
-        await tester.pumpAndSettle();
+    testWidgets('Compress shows the name sheet with the suggested zip name', (
+      WidgetTester tester,
+    ) async {
+      app.main();
+      await tester.pumpAndSettle();
 
-        final BuildContext context = tester.element(find.byType(FileHomePage));
-        final localizations = AppLocalizations.of(context)!;
+      final BuildContext context = tester.element(find.byType(FileHomePage));
+      final localizations = AppLocalizations.of(context)!;
 
-        await tester.tap(find.text(localizations.documents));
-        await tester.pumpAndSettle();
-        await tester.pump(const Duration(milliseconds: 1000));
+      await tester.tap(find.text(localizations.documents));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 1000));
 
-        await tester.longPress(findItemTile(testItemName));
-        await tester.pumpAndSettle();
-        expect(find.byType(SingleSelectActionsMenu), findsOneWidget);
+      await tester.longPress(findItemTile(testItemName));
+      await tester.pumpAndSettle();
+      expect(find.byType(SingleSelectActionsMenu), findsOneWidget);
 
-        await tapMenuItem(
-          tester,
-          find.byKey(const ValueKey('single_select_compress')),
-        );
-        await tester.pumpAndSettle();
+      await tapMenuItem(
+        tester,
+        find.byKey(const ValueKey('single_select_compress')),
+      );
+      await tester.pumpAndSettle();
 
-        // Name sheet, prefilled with "<item>.zip".
-        // MechanixTextField passes its key on to its TextField.
-        final field = find.descendant(
-          of: find.byKey(const ValueKey('compress_name_field')),
-          matching: find.byType(TextField),
-        );
-        expect(field, findsOneWidget);
-        expect(
-          find.descendant(of: field, matching: find.text('$testItemName.zip')),
-          findsOneWidget,
-        );
+      // Name sheet, prefilled with "<item>.zip".
+      // MechanixTextField passes its key on to its TextField.
+      final field = find.descendant(
+        of: find.byKey(const ValueKey('compress_name_field')),
+        matching: find.byType(TextField),
+      );
+      expect(field, findsOneWidget);
+      expect(
+        find.descendant(of: field, matching: find.text('$testItemName.zip')),
+        findsOneWidget,
+      );
 
-        // Back closes it without creating anything.
-        await tester.tap(find.byKey(const ValueKey('name_sheet_back')));
-        await tester.pumpAndSettle();
-        expect(field, findsNothing);
-        expect(
-          fs.file('${AppPaths.documentsDir}/$testItemName.zip').existsSync(),
-          isFalse,
-        );
+      // Back closes it without creating anything.
+      await tester.tap(find.byKey(const ValueKey('name_sheet_back')));
+      await tester.pumpAndSettle();
+      expect(field, findsNothing);
+      expect(
+        fs.file('${AppPaths.documentsDir}/$testItemName.zip').existsSync(),
+        isFalse,
+      );
 
-        await goHome(tester);
-        expect(find.text(localizations.filesHomeTitle), findsOneWidget);
-      },
-    );
+      await goHome(tester);
+      expect(find.text(localizations.filesHomeTitle), findsOneWidget);
+    });
   });
 }

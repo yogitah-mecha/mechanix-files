@@ -89,8 +89,7 @@ class ExplorerListSection extends StatelessWidget {
                       final title = controller.getDisplayName(entity);
 
                       // Read at folder load, not while drawing.
-                      final modified =
-                          controller.infoOf(entity.path)?.modified;
+                      final modified = controller.infoOf(entity.path)?.modified;
                       final isSelected = selectedPaths.contains(entity.path);
                       final isNew = entity.path == controller.newFolderPath;
                       return Padding(

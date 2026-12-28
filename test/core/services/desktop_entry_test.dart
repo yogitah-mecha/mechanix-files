@@ -8,7 +8,8 @@ void main() {
 
   group('parse', () {
     test('reads the main group only, unlocalized keys', () {
-      final e = DesktopEntry.parse('a.desktop', '/a.desktop', '''
+      final e =
+          DesktopEntry.parse('a.desktop', '/a.desktop', '''
 [Desktop Entry]
 Name=Viewer
 Name[fr]=Visionneuse

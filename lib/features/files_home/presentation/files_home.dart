@@ -433,14 +433,20 @@ class FileHomePageState extends State<FileHomePage> {
                         ({int count, int? size})
                       >(
                         selector:
-                            (state) =>
-                                (count: state.entries.length, size: state.size),
+                            (state) => (
+                              count: state.entries.length,
+                              size: state.size,
+                            ),
                         builder:
                             (context, trash) => _LocationTile(
                               key: const ValueKey('location_trash'),
                               icon: FileIcons.trash,
                               label: l10n.trash,
-                              supportingText: _trashText(l10n, trash.count, trash.size),
+                              supportingText: _trashText(
+                                l10n,
+                                trash.count,
+                                trash.size,
+                              ),
                               onTap: () async {
                                 await Navigator.push(
                                   context,

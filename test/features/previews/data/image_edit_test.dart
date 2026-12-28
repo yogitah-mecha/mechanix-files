@@ -13,9 +13,7 @@ void main() {
   }
 
   img.Image edit(ImageEdit edit) =>
-      img.decodePng(
-        editImageBytes(img.encodePng(twoPixels()), '.png', edit),
-      )!;
+      img.decodePng(editImageBytes(img.encodePng(twoPixels()), '.png', edit))!;
 
   test('rotates clockwise, as shown on screen', () {
     final rotated = edit(const ImageEdit(quarterTurns: 1));

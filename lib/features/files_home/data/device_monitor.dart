@@ -17,7 +17,9 @@ class DeviceMonitor {
   Timer? _settle;
   bool _running = false;
 
-  static final _event = RegExp(r'^(Drive|Volume|Mount) (added|removed|changed):');
+  static final _event = RegExp(
+    r'^(Drive|Volume|Mount) (added|removed|changed):',
+  );
 
   /// Fires after drives or phones changed.
   Stream<void> get changes => _changes.stream;

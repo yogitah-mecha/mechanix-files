@@ -210,14 +210,15 @@ class FileManagerController {
     if (fs is LocalFileSystem) {
       final listed = await Isolate.run(() => _listWithInfo(path));
       return [
-        for (final (itemPath, info) in listed) (_entityOf(fs, itemPath, info.type), info),
+        for (final (itemPath, info) in listed)
+          (_entityOf(fs, itemPath, info.type), info),
       ];
     }
     // In-memory file systems (tests) can't be reached from an isolate.
-    final entities =
-        await fs.directory(path).list(followLinks: false).toList();
+    final entities = await fs.directory(path).list(followLinks: false).toList();
     return [
-      for (final entity in entities) (entity, _infoFrom(entity, await entity.stat())),
+      for (final entity in entities)
+        (entity, _infoFrom(entity, await entity.stat())),
     ];
   }
 
@@ -257,17 +258,20 @@ class FileManagerController {
     _stopWatching();
     _watchedPath = path;
     try {
-      _folderWatch = AppFileSystem.instance.directory(path).watch().listen(
-        (_) => _onFolderChanged(),
-        onError: (Object e) {
-          AppLogger.e('Watching $path: $e');
-          _stopWatching();
-        },
-        // The folder was deleted or its drive unmounted.
-        onDone: () {
-          if (_watchedPath == path) _folderWatch = null;
-        },
-      );
+      _folderWatch = AppFileSystem.instance
+          .directory(path)
+          .watch()
+          .listen(
+            (_) => _onFolderChanged(),
+            onError: (Object e) {
+              AppLogger.e('Watching $path: $e');
+              _stopWatching();
+            },
+            // The folder was deleted or its drive unmounted.
+            onDone: () {
+              if (_watchedPath == path) _folderWatch = null;
+            },
+          );
     } on UnsupportedError {
       // In-memory file systems (tests) can't be watched.
     } on FileSystemException catch (e) {
@@ -343,7 +347,8 @@ class FileManagerController {
 
         case SortBy.size:
           // Folders first going up, last going down; among them A to Z.
-          if (aIsDir != bIsDir) return (aIsDir ? -1 : 1) * (_ascending ? 1 : -1);
+          if (aIsDir != bIsDir)
+            return (aIsDir ? -1 : 1) * (_ascending ? 1 : -1);
           if (aIsDir) return byName(a, b);
           return ordered(sizeOf(a).compareTo(sizeOf(b)));
 

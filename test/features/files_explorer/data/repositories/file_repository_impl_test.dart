@@ -387,26 +387,31 @@ void main() {
     });
   });
 
-  test('checkBeforeStart keeps the measured size for the progress bar', () async {
-    final fs = MemoryFileSystem();
-    fs.file('/home/video.mp4')
-      ..createSync(recursive: true)
-      ..writeAsBytesSync(List.filled(3000, 0));
-    fs.directory('/usb').createSync();
-    final progress = CopyProgress();
-    addTearDown(progress.dispose);
+  test(
+    'checkBeforeStart keeps the measured size for the progress bar',
+    () async {
+      final fs = MemoryFileSystem();
+      fs.file('/home/video.mp4')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(3000, 0));
+      fs.directory('/usb').createSync();
+      final progress = CopyProgress();
+      addTearDown(progress.dispose);
 
-    // Unknown space still measures, for the progress bar.
-    await FileRepositoryImpl(fs: fs, probe: const FakeStorageProbe())
-        .checkBeforeStart(
-          FileOperation.copy,
-          ['/home/video.mp4'],
-          '/usb',
-          progress: progress,
-        );
+      // Unknown space still measures, for the progress bar.
+      await FileRepositoryImpl(
+        fs: fs,
+        probe: const FakeStorageProbe(),
+      ).checkBeforeStart(
+        FileOperation.copy,
+        ['/home/video.mp4'],
+        '/usb',
+        progress: progress,
+      );
 
-    expect(progress.totalBytes, 3000);
-  });
+      expect(progress.totalBytes, 3000);
+    },
+  );
 
   group('copy failures', () {
     late MemoryFileSystem fs;
@@ -511,17 +516,28 @@ void main() {
 
     test('keeps dates and the run permission', () async {
       final when = DateTime(2024, 5, 6, 7, 8, 9);
-      final script = io.File('${from.path}/folder/run.sh')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('echo hi')
-        ..setLastModifiedSync(when);
+      final script =
+          io.File('${from.path}/folder/run.sh')
+            ..createSync(recursive: true)
+            ..writeAsStringSync('echo hi')
+            ..setLastModifiedSync(when);
       io.Process.runSync('chmod', ['755', script.path]);
-      io.Process.runSync('touch', ['-m', '-d', '2023-01-02 03:04:05', '${from.path}/folder']);
-      final folderDate = io.Directory('${from.path}/folder').statSync().modified;
+      io.Process.runSync('touch', [
+        '-m',
+        '-d',
+        '2023-01-02 03:04:05',
+        '${from.path}/folder',
+      ]);
+      final folderDate =
+          io.Directory('${from.path}/folder').statSync().modified;
       final progress = CopyProgress();
       addTearDown(progress.dispose);
 
-      await repo.moveEntities(['${from.path}/folder'], to.path, progress: progress);
+      await repo.moveEntities(
+        ['${from.path}/folder'],
+        to.path,
+        progress: progress,
+      );
 
       final moved = io.File('${to.path}/folder/run.sh').statSync();
       expect(moved.modified, when);
@@ -545,9 +561,10 @@ void main() {
       final folder = io.Directory('${from.path}/folder')..createSync();
       io.File('${folder.path}/b.txt').writeAsStringSync('world');
       io.Process.runSync('mkfifo', ['${folder.path}/pipe']);
-      final old = io.File('${to.path}/folder/old.txt')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('old');
+      final old =
+          io.File('${to.path}/folder/old.txt')
+            ..createSync(recursive: true)
+            ..writeAsStringSync('old');
 
       await expectLater(
         repo.moveEntities([folder.path], to.path),
@@ -570,8 +587,7 @@ void main() {
     });
 
     List<String> names(String folder) => [
-      for (final entity in fs.directory(folder).listSync())
-        entity.basename,
+      for (final entity in fs.directory(folder).listSync()) entity.basename,
     ];
 
     test('a copy swaps in the new item, leaving no partial files', () async {
@@ -649,7 +665,9 @@ bool _onDifferentStorages(String first, String second) {
   if (!io.Platform.isLinux || !io.Directory(first).existsSync()) return false;
   final mounts = parseMounts(io.File('/proc/self/mounts').readAsStringSync());
   String? storageOf(String path) =>
-      mountOf(io.Directory(path).resolveSymbolicLinksSync(), mounts)
-          ?.mountPoint;
+      mountOf(
+        io.Directory(path).resolveSymbolicLinksSync(),
+        mounts,
+      )?.mountPoint;
   return storageOf(first) != storageOf(second);
 }

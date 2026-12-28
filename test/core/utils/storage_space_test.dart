@@ -5,18 +5,14 @@ import 'package:mechanix_files/core/utils/storage_space.dart';
 
 void main() {
   group('FileErrorKind.of', () {
-    io.FileSystemException withErrno(int code) => io.FileSystemException(
-      'Cannot write',
-      '/x',
-      io.OSError('error', code),
-    );
+    io.FileSystemException withErrno(int code) =>
+        io.FileSystemException('Cannot write', '/x', io.OSError('error', code));
 
     test('a full storage is noSpace', () {
       expect(FileErrorKind.of(withErrno(28)), FileErrorKind.noSpace);
     });
 
-    test('permission denied, not permitted and read-only are noPermission',
-        () {
+    test('permission denied, not permitted and read-only are noPermission', () {
       expect(FileErrorKind.of(withErrno(13)), FileErrorKind.noPermission);
       expect(FileErrorKind.of(withErrno(1)), FileErrorKind.noPermission);
       expect(FileErrorKind.of(withErrno(30)), FileErrorKind.noPermission);

@@ -96,7 +96,10 @@ class TrashListTile extends StatelessWidget {
         leadingIconColor: colorScheme.onSurfaceVariant,
         leadingWidgets: [
           if (selecting)
-            MechanixCheckbox(value: isSelected, onChanged: (_) => onToggle(entry)),
+            MechanixCheckbox(
+              value: isSelected,
+              onChanged: (_) => onToggle(entry),
+            ),
           FileIconTile(icon: trashIconPath(entry)),
         ],
         label: MiddleEllipsisText(

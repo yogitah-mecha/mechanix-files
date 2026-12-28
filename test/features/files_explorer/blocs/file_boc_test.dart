@@ -23,7 +23,6 @@ class MockAppSettingsRepository extends Mock implements AppSettingsRepository {}
 
 class MockFileManagerController extends Mock implements FileManagerController {}
 
-
 void main() {
   late FilesBloc bloc;
   late MockFileRepository mockFileRepository;
@@ -107,9 +106,13 @@ void main() {
       },
       act: (bloc) => bloc.add(ChangeSort('size', ascending: false)),
       expect:
-          () => [bloc.state.copyWith(currentSortBy: 'size', isAscending: false)],
+          () => [
+            bloc.state.copyWith(currentSortBy: 'size', isAscending: false),
+          ],
       verify: (_) {
-        verify(() => mockSettingsRepository.updateSort('size', false)).called(1);
+        verify(
+          () => mockSettingsRepository.updateSort('size', false),
+        ).called(1);
       },
     );
 
@@ -559,11 +562,11 @@ void main() {
       build: () {
         when(
           () => mockFileRepository.checkBeforeStart(
-        any(),
-        any(),
-        any(),
-        progress: any(named: 'progress'),
-      ),
+            any(),
+            any(),
+            any(),
+            progress: any(named: 'progress'),
+          ),
         ).thenAnswer((_) async => noRoom);
         return bloc;
       },
@@ -652,9 +655,9 @@ void main() {
     blocTest<FilesBloc, FilesState>(
       'a cancelled move ends without asking about name conflicts',
       build: () {
-        when(
-          () => mockFileRepository.entityExists(any()),
-        ).thenAnswer((call) async => call.positionalArguments.first == '/usb/b.txt');
+        when(() => mockFileRepository.entityExists(any())).thenAnswer(
+          (call) async => call.positionalArguments.first == '/usb/b.txt',
+        );
         when(
           () => mockFileRepository.moveEntities(
             any(),

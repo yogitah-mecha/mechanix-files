@@ -9,8 +9,7 @@ void main() {
   late FileManagerController controller;
 
   List<String> shown() => [
-    for (final entity in controller.paginatedEntities.value)
-      entity.basename,
+    for (final entity in controller.paginatedEntities.value) entity.basename,
   ];
 
   setUp(() {
@@ -40,7 +39,10 @@ void main() {
     await controller.openDirectory(fs.directory('/home'));
 
     expect(shown(), ['new.txt', 'mid.txt', 'old.txt']);
-    expect(controller.infoOf('/home/new.txt')?.modified, now.subtract(const Duration(days: 1)));
+    expect(
+      controller.infoOf('/home/new.txt')?.modified,
+      now.subtract(const Duration(days: 1)),
+    );
   });
 
   test('sorts by size, folders first', () async {

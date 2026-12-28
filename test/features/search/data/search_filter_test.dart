@@ -23,8 +23,9 @@ void main() {
     entities = fs.directory('/root').listSync();
   });
 
-  List<String> names(List<FileSystemEntity> list) =>
-      [for (final e in list) p.basename(e.path)];
+  List<String> names(List<FileSystemEntity> list) => [
+    for (final e in list) p.basename(e.path),
+  ];
 
   test('matches names ignoring case, prefix matches first', () {
     expect(names(filterSearchResults(entities, 'SOME', {})), [
@@ -45,10 +46,7 @@ void main() {
   test('several tags match any of their types', () {
     expect(
       names(
-        filterSearchResults(entities, 'some', {
-          SearchTag.pdf,
-          SearchTag.audio,
-        }),
+        filterSearchResults(entities, 'some', {SearchTag.pdf, SearchTag.audio}),
       ),
       ['some.pdf', 'handsome.mp3'],
     );

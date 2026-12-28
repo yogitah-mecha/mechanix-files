@@ -462,10 +462,7 @@ class FilesBloc extends Bloc<FilesEvent, FilesState> {
     }
   }
 
-  Future<void> _onChangeSort(
-    ChangeSort event,
-    Emitter<FilesState> emit,
-  ) async {
+  Future<void> _onChangeSort(ChangeSort event, Emitter<FilesState> emit) async {
     emit(
       state.copyWith(currentSortBy: event.sortBy, isAscending: event.ascending),
     );

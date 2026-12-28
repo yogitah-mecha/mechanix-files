@@ -268,8 +268,14 @@ void main() {
       expect(entries.first.name, 'a.txt');
       expect(entries.first.isOrphan, false);
       final orphans = entries.skip(1);
-      expect(orphans.map((entry) => entry.name).toSet(), {'lost.txt', 'broken'});
-      expect(orphans.every((entry) => entry.isOrphan && entry.deletedAt == null), true);
+      expect(orphans.map((entry) => entry.name).toSet(), {
+        'lost.txt',
+        'broken',
+      });
+      expect(
+        orphans.every((entry) => entry.isOrphan && entry.deletedAt == null),
+        true,
+      );
       final lost = orphans.firstWhere((entry) => entry.name == 'lost.txt');
       expect(lost.size, 2);
       expect(lost.displayName, 'lost.txt');
@@ -344,9 +350,9 @@ void main() {
       ]);
       // An orphan and an info file without its item.
       fs.file('$homeTrash/files/lost.txt').createSync();
-      fs.file('$homeTrash/info/gone.trashinfo').writeAsStringSync(
-        const TrashInfo(path: '/home/test/gone').encode(),
-      );
+      fs
+          .file('$homeTrash/info/gone.trashinfo')
+          .writeAsStringSync(const TrashInfo(path: '/home/test/gone').encode());
 
       final progress = DeleteProgress();
       final seen = <int>[];
@@ -508,9 +514,10 @@ void main() {
       expect(fs.file('/home/test/Documents/a.txt').readAsStringSync(), 'old');
       // The replaced item, set aside meanwhile, is gone.
       expect(
-        fs.directory('/home/test/Documents').listSync().map(
-          (entity) => entity.basename,
-        ),
+        fs
+            .directory('/home/test/Documents')
+            .listSync()
+            .map((entity) => entity.basename),
         ['a.txt'],
       );
     });

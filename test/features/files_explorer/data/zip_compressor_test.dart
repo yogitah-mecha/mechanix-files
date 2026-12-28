@@ -95,10 +95,7 @@ void main() {
     });
 
     test('commonParent is null for items in different folders', () {
-      expect(
-        ZipCompressor.commonParent(['/a/x', '/a/y']),
-        '/a',
-      );
+      expect(ZipCompressor.commonParent(['/a/x', '/a/y']), '/a');
       expect(ZipCompressor.commonParent(['/a/x', '/b/y']), isNull);
     });
   });
@@ -201,18 +198,20 @@ void main() {
       expect(names.any((n) => n.contains('big.txt')), isFalse);
     });
 
-    test('a zip inside the folder being zipped does not include itself',
-        () async {
-      write('src/a.txt', 'a');
+    test(
+      'a zip inside the folder being zipped does not include itself',
+      () async {
+        write('src/a.txt', 'a');
 
-      final zipPath = await ZipCompressor.compress([
-        path('src'),
-      ], path('src/src.zip'));
+        final zipPath = await ZipCompressor.compress([
+          path('src'),
+        ], path('src/src.zip'));
 
-      final names = entryNames(zipPath);
-      expect(names.any((n) => n.endsWith('.part')), isFalse);
-      expect(names, contains('src/a.txt'));
-    });
+        final names = entryNames(zipPath);
+        expect(names.any((n) => n.endsWith('.part')), isFalse);
+        expect(names, contains('src/a.txt'));
+      },
+    );
 
     test('reports progress up to 100%', () async {
       write('src/big.bin', 'x' * (2 * 1024 * 1024));
@@ -220,9 +219,11 @@ void main() {
       final seen = <double>[];
       progress.fraction.addListener(() => seen.add(progress.fraction.value));
 
-      await ZipCompressor.compress([
-        path('src/big.bin'),
-      ], path('src/big.zip'), progress: progress);
+      await ZipCompressor.compress(
+        [path('src/big.bin')],
+        path('src/big.zip'),
+        progress: progress,
+      );
 
       expect(seen, isNotEmpty);
       expect(seen.last, 1.0);
@@ -236,9 +237,11 @@ void main() {
       final seen = <double>[];
       progress.fraction.addListener(() => seen.add(progress.fraction.value));
 
-      await ZipCompressor.compress([
-        path('src/video.mp4'),
-      ], path('src/video.zip'), progress: progress);
+      await ZipCompressor.compress(
+        [path('src/video.mp4')],
+        path('src/video.zip'),
+        progress: progress,
+      );
 
       expect(seen.where((f) => f > 0.1 && f < 0.4), isNotEmpty);
       expect(seen.where((f) => f > 0.6 && f < 0.9), isNotEmpty);
@@ -273,11 +276,7 @@ void main() {
           secret.path,
         ], path('src/Archive.zip')),
         throwsA(
-          isA<CompressUnreadable>().having(
-            (e) => e.path,
-            'path',
-            secret.path,
-          ),
+          isA<CompressUnreadable>().having((e) => e.path, 'path', secret.path),
         ),
       );
       expect(
@@ -292,15 +291,16 @@ void main() {
       final progress = CopyProgress()..cancel();
 
       await expectLater(
-        ZipCompressor.compress([
-          path('src/big.bin'),
-        ], path('src/big.zip'), progress: progress),
+        ZipCompressor.compress(
+          [path('src/big.bin')],
+          path('src/big.zip'),
+          progress: progress,
+        ),
         throwsA(isA<CompressCancelled>()),
       );
-      expect(
-        Directory(path('src')).listSync().map((e) => p.basename(e.path)),
-        ['big.bin'],
-      );
+      expect(Directory(path('src')).listSync().map((e) => p.basename(e.path)), [
+        'big.bin',
+      ]);
       progress.dispose();
     });
   });

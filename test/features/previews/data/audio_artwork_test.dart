@@ -30,7 +30,11 @@ Uint8List id3WithPicture(List<int> image, {int pictureType = 3}) {
   ];
   final frame = [...ascii.encode('APIC'), ...be32(apic.length), 0, 0, ...apic];
   return Uint8List.fromList([
-    ...ascii.encode('ID3'), 3, 0, 0, ...syncsafe(frame.length),
+    ...ascii.encode('ID3'),
+    3,
+    0,
+    0,
+    ...syncsafe(frame.length),
     ...frame,
   ]);
 }
@@ -49,10 +53,12 @@ void main() {
   test('reads the picture from a FLAC PICTURE block', () {
     final block = Uint8List.fromList([
       ...be32(3),
-      ...be32(9), ...ascii.encode('image/png'),
+      ...be32(9),
+      ...ascii.encode('image/png'),
       ...be32(0),
       ...List.filled(16, 0),
-      ...be32(image.length), ...image,
+      ...be32(image.length),
+      ...image,
     ]);
     expect(flacPicture(block)?.data, image);
   });

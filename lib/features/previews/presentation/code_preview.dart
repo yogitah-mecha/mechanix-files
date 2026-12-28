@@ -456,8 +456,7 @@ class _CodePreviewState extends State<CodePreview> {
     _drag?.update(
       DragUpdateDetails(
         sourceTimeStamp: details.sourceTimeStamp,
-        delta:
-            _dragAxis == Axis.vertical ? Offset(0, delta) : Offset(delta, 0),
+        delta: _dragAxis == Axis.vertical ? Offset(0, delta) : Offset(delta, 0),
         primaryDelta: delta,
         globalPosition: details.globalPosition,
         localPosition: details.localPosition,
@@ -886,11 +885,7 @@ _Decoded _decode(Uint8List bytes) {
   final lf = withoutCrlf.contains('\n');
   final loneCr = withoutCrlf.contains('\r');
   canEdit = canEdit && !loneCr && !(crlf && lf);
-  return (
-    lines: text.codeLines,
-    crlf: crlf,
-    canEdit: canEdit,
-  );
+  return (lines: text.codeLines, crlf: crlf, canEdit: canEdit);
 }
 
 /// Mechanix-style cut/copy/paste/select all menu.

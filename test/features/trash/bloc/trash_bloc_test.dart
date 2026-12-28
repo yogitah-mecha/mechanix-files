@@ -151,9 +151,9 @@ void main() {
     test('a slower, older listing does not replace a newer one', () async {
       final older = Completer<List<TrashEntry>>();
       var calls = 0;
-      when(() => mockRepo.listTrash()).thenAnswer(
-        (_) => ++calls == 1 ? older.future : Future.value([entry]),
-      );
+      when(
+        () => mockRepo.listTrash(),
+      ).thenAnswer((_) => ++calls == 1 ? older.future : Future.value([entry]));
 
       Future<void> settle() async {
         for (var tick = 0; tick < 10; tick++) {

@@ -27,11 +27,10 @@ class FolderSizeTask {
     final port = ReceivePort();
     try {
       // The exit message also ends the wait when killed.
-      _isolate = await Isolate.spawn(
-        _measure,
-        (path, port.sendPort),
-        onExit: port.sendPort,
-      );
+      _isolate = await Isolate.spawn(_measure, (
+        path,
+        port.sendPort,
+      ), onExit: port.sendPort);
       if (_cancelled) _isolate!.kill(priority: Isolate.immediate);
       final size = await port.first;
       return size is int ? size : null;

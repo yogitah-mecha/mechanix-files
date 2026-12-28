@@ -46,5 +46,12 @@ class TrashEntry extends Equatable {
   String get infoPath => p.join(location.infoDir, '$name.trashinfo');
 
   @override
-  List<Object?> get props => [location, name, originalPath, deletedAt, type, size];
+  List<Object?> get props => [
+    location,
+    name,
+    originalPath,
+    deletedAt,
+    type,
+    size,
+  ];
 }

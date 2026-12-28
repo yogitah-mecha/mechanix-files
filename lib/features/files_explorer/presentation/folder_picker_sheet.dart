@@ -332,9 +332,7 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
                               hintText:
                                   _dir == null
                                       ? l10n.searchHint
-                                      : l10n.searchIn(
-                                        _title(l10n, locations),
-                                      ),
+                                      : l10n.searchIn(_title(l10n, locations)),
                             ),
                             onChanged:
                                 (query) => setState(() => _query = query),
@@ -476,45 +474,46 @@ class _FolderPickerSheetState extends State<FolderPickerSheet> {
               top: false,
               child: Row(
                 children: [
-                  _IconTile(
-                    icon: widget.summary?.icon ?? FileIcons.duplicate,
-                  ),
+                  _IconTile(icon: widget.summary?.icon ?? FileIcons.duplicate),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: widget.summary != null
-                        ? _SummaryText(summary: widget.summary!)
-                        : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.itemCount(widget.items.length),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        FutureBuilder<int>(
-                          future: _size,
-                          builder: (context, size) {
-                            final names = widget.items
-                                .map(p.basename)
-                                .join(', ');
-                            final sizeText =
-                                size.connectionState == ConnectionState.done
-                                    ? formatBytesDecimal(size.data ?? 0)
-                                    : l10n.calculating;
-                            return Text(
-                              '$names · $sizeText',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                    child:
+                        widget.summary != null
+                            ? _SummaryText(summary: widget.summary!)
+                            : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  l10n.itemCount(widget.items.length),
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                                FutureBuilder<int>(
+                                  future: _size,
+                                  builder: (context, size) {
+                                    final names = widget.items
+                                        .map(p.basename)
+                                        .join(', ');
+                                    final sizeText =
+                                        size.connectionState ==
+                                                ConnectionState.done
+                                            ? formatBytesDecimal(size.data ?? 0)
+                                            : l10n.calculating;
+                                    return Text(
+                                      '$names · $sizeText',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
                   ),
                   const SizedBox(width: 12),
                   MechanixIconButton.tonal(

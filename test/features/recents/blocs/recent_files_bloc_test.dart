@@ -72,10 +72,7 @@ void main() {
       },
       act: (bloc) => bloc.add(LoadRecentFiles()),
       expect:
-          () => [
-            const RecentFileState(loading: true),
-            const RecentFileState(),
-          ],
+          () => [const RecentFileState(loading: true), const RecentFileState()],
     );
 
     blocTest<RecentFilesBloc, RecentFileState>(
@@ -90,9 +87,14 @@ void main() {
         return bloc;
       },
       act: (bloc) => bloc.add(AddToRecentFiles(existing.path)),
-      expect: () => [RecentFileState(files: [existing])],
+      expect:
+          () => [
+            RecentFileState(files: [existing]),
+          ],
       verify:
-          (_) => verify(() => mockRecentRepo.addRecentFile(existing.path)).called(1),
+          (_) => verify(
+            () => mockRecentRepo.addRecentFile(existing.path),
+          ).called(1),
     );
 
     final recentA = RecentFile(path: '/a.txt', openedAt: DateTime(2026));
@@ -108,9 +110,13 @@ void main() {
       },
       seed: () => RecentFileState(files: [recentA, recentB]),
       act: (bloc) => bloc.add(RemoveFromRecentFiles('/a.txt')),
-      expect: () => [RecentFileState(files: [recentB])],
+      expect:
+          () => [
+            RecentFileState(files: [recentB]),
+          ],
       verify:
-          (_) => verify(() => mockRecentRepo.removeRecentFile('/a.txt')).called(1),
+          (_) =>
+              verify(() => mockRecentRepo.removeRecentFile('/a.txt')).called(1),
     );
 
     blocTest<RecentFilesBloc, RecentFileState>(

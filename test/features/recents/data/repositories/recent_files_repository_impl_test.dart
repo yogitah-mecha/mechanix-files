@@ -130,11 +130,14 @@ void main() {
       expect(result.map((file) => file.path), ['/ok.txt']);
     });
 
-    test('returns an empty list when the saved value is not valid JSON', () async {
-      SharedPreferences.setMockInitialValues({_key: 'not json'});
+    test(
+      'returns an empty list when the saved value is not valid JSON',
+      () async {
+        SharedPreferences.setMockInitialValues({_key: 'not json'});
 
-      expect(await repo.getRecentFiles(), isEmpty);
-    });
+        expect(await repo.getRecentFiles(), isEmpty);
+      },
+    );
 
     test('removes a file from the list, keeping the rest', () async {
       final now = DateTime.now();

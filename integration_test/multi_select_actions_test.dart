@@ -29,7 +29,6 @@ void main() {
     final srcPath2 = '${AppPaths.documentsDir}/$testItemName2';
     final destPath2 = '${AppPaths.downloadsDir}/$testItemName2';
 
-
     // Find a MechanixIconButton by its asset icon
     Finder findIconButtonByAsset(String assetPath) {
       return find.byWidgetPredicate((widget) {
@@ -61,7 +60,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(item);
     }
-
 
     // Find clickable MechanixListTile using EllipsizedText
     Finder itemTileFinder(String name) {
@@ -354,12 +352,16 @@ void main() {
         );
 
         // Reset filesystem state
-        if (fs.directory('${AppPaths.trashFilesDir}/$testItemName1').existsSync()) {
+        if (fs
+            .directory('${AppPaths.trashFilesDir}/$testItemName1')
+            .existsSync()) {
           fs
               .directory('${AppPaths.trashFilesDir}/$testItemName1')
               .deleteSync(recursive: true);
         }
-        if (fs.directory('${AppPaths.trashFilesDir}/$testItemName2').existsSync()) {
+        if (fs
+            .directory('${AppPaths.trashFilesDir}/$testItemName2')
+            .existsSync()) {
           fs
               .directory('${AppPaths.trashFilesDir}/$testItemName2')
               .deleteSync(recursive: true);
