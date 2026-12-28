@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:docx_file_viewer/docx_file_viewer.dart';
 import 'package:flutter/material.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/document_viewer_bars.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:mechanix_files/features/search/presentation/search_widgets.dart';
@@ -14,15 +13,8 @@ import 'package:mechanix_files/features/previews/presentation/preview_failure.da
 /// bar with search.
 class DocxPreview extends StatefulWidget {
   final String filePath;
-  final FileExplorerPageState? state;
-  final BuildContext rootContext;
 
-  const DocxPreview({
-    super.key,
-    required this.filePath,
-    required this.rootContext,
-    this.state,
-  });
+  const DocxPreview({super.key, required this.filePath});
 
   @override
   State<DocxPreview> createState() => _DocxPreviewState();
@@ -125,8 +117,6 @@ class _DocxPreviewState extends State<DocxPreview> {
                 : buildPreviewAppBar(
                   context: context,
                   path: widget.filePath,
-                  state: widget.state,
-                  rootContext: widget.rootContext,
                   backgroundColor: colorScheme.surfaceContainer,
                 ),
         bottomNavigationBar:

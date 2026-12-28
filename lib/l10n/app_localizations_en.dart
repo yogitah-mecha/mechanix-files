@@ -283,6 +283,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cannotOpenFile => 'No app can open this file';
 
   @override
+  String get noOtherAppCanOpen => 'No other app can open this file';
+
+  @override
   String copyingItems(int count, int percent) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

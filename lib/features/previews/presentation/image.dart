@@ -262,8 +262,6 @@ class _ImagePreviewState extends State<ImagePreview> {
                 : buildPreviewAppBar(
                   context: context,
                   path: widget.imagePath,
-                  state: widget.state,
-                  rootContext: context,
                   backgroundColor: colorScheme.surfaceContainer,
                 ),
         bottomNavigationBar:

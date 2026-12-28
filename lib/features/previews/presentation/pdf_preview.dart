@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mechanix_files/core/constants/path_constants.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/files_explorer/presentation/name_sheet.dart';
 import 'package:mechanix_files/features/previews/presentation/document_viewer_bars.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
@@ -15,15 +14,8 @@ import 'package:pdfrx/pdfrx.dart';
 /// previous/next page. Search highlights matches and steps through them.
 class PdfPreview extends StatefulWidget {
   final String filePath;
-  final FileExplorerPageState? state;
-  final BuildContext rootContext;
 
-  const PdfPreview({
-    super.key,
-    required this.filePath,
-    required this.rootContext,
-    this.state,
-  });
+  const PdfPreview({super.key, required this.filePath});
 
   @override
   State<PdfPreview> createState() => _PdfPreviewState();
@@ -227,8 +219,6 @@ class _PdfPreviewState extends State<PdfPreview> {
                 : buildPreviewAppBar(
                   context: context,
                   path: widget.filePath,
-                  state: widget.state,
-                  rootContext: widget.rootContext,
                   backgroundColor: colorScheme.surfaceContainer,
                 ),
         bottomNavigationBar:

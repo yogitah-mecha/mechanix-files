@@ -193,7 +193,7 @@ extension ExplorerZipActions on FileExplorerPageState {
 
   /// False, after its sheet, if [destination] isn't writable or lacks space.
   Future<bool> _canExtractTo(ZipSummary? summary, String destination) async {
-    if (!canWritePath(destination)) {
+    if (!isWritable(destination)) {
       final l10n = AppLocalizations.of(context)!;
       await showNotAllowedSheet(context, title: l10n.cantExtractHere);
       return false;
@@ -339,7 +339,7 @@ extension ExplorerZipActions on FileExplorerPageState {
     }
 
     // Checked before asking for a name.
-    if (!canWritePath(folder)) {
+    if (!isWritable(folder)) {
       await showNotAllowedSheet(context, title: l10n.cantCompressHere);
       return;
     }

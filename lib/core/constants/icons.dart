@@ -55,4 +55,6 @@ class FileIcons {
   static const String pause = 'assets/images/pause.png';
   static const String volume = 'assets/images/volume.png';
   static const String volumeMute = 'assets/images/volume_mute.png';
+  static const String openWith = 'assets/images/open_with.png';
+  static const String cut = 'assets/images/cut.png';
 }

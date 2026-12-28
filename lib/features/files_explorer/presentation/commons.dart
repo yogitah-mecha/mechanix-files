@@ -55,23 +55,16 @@ _PreviewKind? _previewKindOf(String path) {
 bool hasInAppPreview(String path) => _previewKindOf(path) != null;
 
 /// The app's own preview for [path], or null; [state] is its folder's page.
-WidgetBuilder? previewFor(
-  BuildContext context,
-  String path, {
-  FileExplorerPageState? state,
-}) => switch (_previewKindOf(path)) {
-  _PreviewKind.text =>
-    (_) => CodePreview(rootContext: context, filePath: path, state: state),
-  _PreviewKind.audio => (_) => AudioPreview(filePath: path, state: state),
-  _PreviewKind.video =>
-    (_) => VideoPreview(filePath: path, rootContext: context, state: state),
-  _PreviewKind.pdf =>
-    (_) => PdfPreview(rootContext: context, filePath: path, state: state),
-  _PreviewKind.docx =>
-    (_) => DocxPreview(rootContext: context, filePath: path, state: state),
-  _PreviewKind.image => (_) => ImagePreview(imagePath: path, state: state),
-  null => null,
-};
+WidgetBuilder? previewFor(String path, {FileExplorerPageState? state}) =>
+    switch (_previewKindOf(path)) {
+      _PreviewKind.text => (_) => CodePreview(filePath: path),
+      _PreviewKind.audio => (_) => AudioPreview(filePath: path),
+      _PreviewKind.video => (_) => VideoPreview(filePath: path),
+      _PreviewKind.pdf => (_) => PdfPreview(filePath: path),
+      _PreviewKind.docx => (_) => DocxPreview(filePath: path),
+      _PreviewKind.image => (_) => ImagePreview(imagePath: path, state: state),
+      null => null,
+    };
 
 /// Files being opened; a second tap meanwhile is ignored.
 final _opening = <String>{};
@@ -104,12 +97,8 @@ Future<void> handleFileTap(
   }
   await _openOnce(
     fullPath,
-    () => _openTappedFile(
-      context,
-      fullPath,
-      state,
-      tryDefaultApp: tryDefaultApp,
-    ),
+    () =>
+        _openTappedFile(context, fullPath, state, tryDefaultApp: tryDefaultApp),
   );
 }
 
@@ -154,7 +143,7 @@ Future<void> _openInPreview(
   String path, {
   FileExplorerPageState? state,
 }) async {
-  final preview = previewFor(context, path, state: state);
+  final preview = previewFor(path, state: state);
   if (preview == null) {
     await showUnsupportedFileSheet(context, path);
     return;

@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
+import 'package:mechanix_files/core/services/open_with_service.dart';
 import 'package:mechanix_files/core/utils/snackbar.dart';
-import 'package:mechanix_files/features/files_explorer/blocs/file_boc.dart';
-import 'package:mechanix_files/features/files_explorer/blocs/file_event.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_details_dialog.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
 import 'package:widgets/widgets.dart';
 
-/// Preview app bar: back, file name, copy and info.
+/// Preview app bar: back, file name and Open with. [beforeOpenWith]
+/// runs first, e.g. to pause playback.
 PreferredSizeWidget buildPreviewAppBar({
   required BuildContext context,
   required String path,
-  required BuildContext rootContext,
-  FileExplorerPageState? state,
   Color? backgroundColor,
+  Future<void> Function()? beforeOpenWith,
 }) {
   final theme = Theme.of(context);
   final colorScheme = theme.colorScheme;
@@ -39,37 +35,28 @@ PreferredSizeWidget buildPreviewAppBar({
       style: theme.textTheme.titleLarge?.copyWith(color: colorScheme.onSurface),
     ),
     actions: [
-      /// COPY
       MechanixIconButton.standard(
-        key: const ValueKey('preview_copy_button'),
+        key: const ValueKey('preview_open_with_button'),
         type: IconButtonType.rounded,
         icon: ImageIcon(
-          const AssetImage(FileIcons.copy),
+          const AssetImage(FileIcons.openWith),
           color: colorScheme.onSurface,
         ),
-        // Like Copy elsewhere: onto the clipboard, pasted from a folder's
-        // menu (⋮ → Paste). The preview stays open.
-        onPressed: () {
-          rootContext.read<FilesBloc>().add(StartCopyMode([path]));
-          state?.clearSelection();
-          state?.modeNotifier.value = ExplorerMode.browsing;
-          showAppSnackbar(
-            context,
-            AppLocalizations.of(context)!.readyToPaste(1),
-          );
-        },
-      ),
-
-      /// INFO
-      MechanixIconButton.standard(
-        key: const ValueKey('preview_info_button'),
-        type: IconButtonType.rounded,
-        icon: ImageIcon(
-          const AssetImage(FileIcons.info),
-          color: colorScheme.onSurface,
-        ),
-        onPressed: () => showFileDetailsSheet(rootContext, path),
+        onPressed: () => _openWith(context, path, beforeOpenWith),
       ),
     ],
   );
+}
+
+/// The portal's app chooser; the preview stays open behind it.
+Future<void> _openWith(
+  BuildContext context,
+  String path,
+  Future<void> Function()? beforeOpenWith,
+) async {
+  await beforeOpenWith?.call();
+  final result = await OpenWithService.openWith(path);
+  if (result == OpenWithResult.failed && context.mounted) {
+    showAppSnackbar(context, AppLocalizations.of(context)!.noOtherAppCanOpen);
+  }
 }

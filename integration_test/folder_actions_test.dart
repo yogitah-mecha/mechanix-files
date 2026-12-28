@@ -114,12 +114,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1000));
 
       // The New folder sheet opens with a suggested name; enter one and save
-      expect(find.byKey(const ValueKey('new_folder_field')), findsOneWidget);
-      const newFolderName = 'created_folder';
-      await tester.enterText(
-        find.byKey(const ValueKey('new_folder_field')),
-        newFolderName,
+      // MechanixTextField passes its key on to its TextField.
+      final nameField = find.descendant(
+        of: find.byKey(const ValueKey('new_folder_field')),
+        matching: find.byType(TextField),
       );
+      expect(nameField, findsOneWidget);
+      const newFolderName = 'created_folder';
+      await tester.enterText(nameField, newFolderName);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('name_sheet_save')));
       await tester.pumpAndSettle();

@@ -574,6 +574,12 @@ abstract class AppLocalizations {
   /// **'No app can open this file'**
   String get cannotOpenFile;
 
+  /// No description provided for @noOtherAppCanOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No other app can open this file'**
+  String get noOtherAppCanOpen;
+
   /// No description provided for @copyingItems.
   ///
   /// In en, this message translates to:

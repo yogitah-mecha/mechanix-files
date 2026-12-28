@@ -159,7 +159,7 @@ class SingleSelectActionsMenu extends StatelessWidget {
                     ),
                     item(
                       key: const ValueKey('single_select_cut'),
-                      icon: const Icon(Icons.content_cut, size: 24),
+                      icon: asset(FileIcons.cut),
                       label: l10n.cut,
                       enabled: canMove,
                       onTap: () {
@@ -201,7 +201,7 @@ class SingleSelectActionsMenu extends StatelessWidget {
                       divider(),
                       item(
                         key: const ValueKey('single_select_open_with'),
-                        icon: const Icon(Icons.open_in_new, size: 24),
+                        icon: asset(FileIcons.openWith),
                         label: l10n.openWith,
                         onTap: () async {
                           close();

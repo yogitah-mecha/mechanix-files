@@ -29,6 +29,7 @@ void main() {
     final srcPath2 = '${AppPaths.documentsDir}/$testItemName2';
     final destPath2 = '${AppPaths.downloadsDir}/$testItemName2';
 
+
     // Find a MechanixIconButton by its asset icon
     Finder findIconButtonByAsset(String assetPath) {
       return find.byWidgetPredicate((widget) {
@@ -41,6 +42,26 @@ void main() {
             (icon.image as AssetImage).assetName == assetPath;
       }).last;
     }
+
+    /// Back to the home page. Waits for any snackbar to close first: it
+    /// shows at the top, over the back button.
+    Future<void> goHome(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
+        await tester.tap(findIconButtonByAsset(FileIcons.back).last);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    /// Taps a menu item, scrolling it into view first: the menu can be
+    /// taller than the test window.
+    Future<void> tapMenuItem(WidgetTester tester, Finder item) async {
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+    }
+
 
     // Find clickable MechanixListTile using EllipsizedText
     Finder itemTileFinder(String name) {
@@ -157,8 +178,8 @@ void main() {
 
         expect(find.byType(MultiselectActionsMenu), findsOneWidget);
 
-        // Tap Move: the "Move to" sheet opens
-        await tester.tap(find.text(localizations.move));
+        // Tap Move to: the "Move to" sheet opens
+        await tapMenuItem(tester, find.text(localizations.moveTo));
         await tester.pumpAndSettle();
         expect(find.byType(FolderPickerSheet), findsOneWidget);
 
@@ -197,11 +218,7 @@ void main() {
         }
 
         // Back to home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // 2. Copy To Flow
         // Open Documents
@@ -228,15 +245,11 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap Copy To
-        await tester.tap(find.text(localizations.copy));
+        await tapMenuItem(tester, find.text(localizations.copy));
         await tester.pumpAndSettle();
 
         // Navigate back to home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // Open Downloads
         await tester.tap(find.text(localizations.downloads));
@@ -265,11 +278,7 @@ void main() {
         }
 
         // Back to home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // 3. Select All Flow
         // Open Documents
@@ -288,7 +297,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Tap Select All
-        await tester.tap(find.text(localizations.selectAll));
+        await tapMenuItem(tester, find.text(localizations.selectAll));
         await tester.pumpAndSettle();
 
         // Verify selection bottom bar text indicates 2 Selected
@@ -299,11 +308,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Back to home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // 4. Move to Trash Flow
         // Open Documents
@@ -328,7 +333,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Move to Trash
-        await tester.tap(find.text(localizations.moveToTrash));
+        await tapMenuItem(tester, find.text(localizations.moveToTrash));
         await tester.pumpAndSettle();
 
         // Confirm inside confirmation sheet
@@ -367,11 +372,7 @@ void main() {
         }
 
         // Back to home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         expect(find.text(localizations.filesHomeTitle), findsOneWidget);
       },

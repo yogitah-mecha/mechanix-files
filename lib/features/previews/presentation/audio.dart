@@ -5,7 +5,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/data/audio_artwork.dart';
 import 'package:mechanix_files/features/previews/presentation/media_controls.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
@@ -15,9 +14,8 @@ import 'package:mechanix_files/features/previews/presentation/preview_failure.da
 /// top bar and controls shown; a tap toggles them.
 class AudioPreview extends StatefulWidget {
   final String filePath;
-  final FileExplorerPageState? state;
 
-  const AudioPreview({super.key, required this.filePath, this.state});
+  const AudioPreview({super.key, required this.filePath});
 
   @override
   State<AudioPreview> createState() => _AudioPreviewState();
@@ -207,8 +205,7 @@ class _AudioPreviewState extends State<AudioPreview> {
               ? buildPreviewAppBar(
                 context: context,
                 path: widget.filePath,
-                state: widget.state,
-                rootContext: context,
+                beforeOpenWith: _player.pause,
               )
               : null,
       body: GestureDetector(

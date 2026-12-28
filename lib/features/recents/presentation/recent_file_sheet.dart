@@ -141,7 +141,7 @@ class RecentFileSheet extends StatelessWidget {
           divider(),
           item(
             key: const ValueKey('recent_open_with'),
-            icon: const Icon(Icons.open_in_new, size: 24),
+            icon: const ImageIcon(AssetImage(FileIcons.openWith), size: 24),
             label: l10n.openWith,
             onTap: () => _openWith(l10n),
           ),

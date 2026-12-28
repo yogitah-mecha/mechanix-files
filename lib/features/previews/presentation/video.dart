@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/presentation/media_controls.dart';
 import 'package:mechanix_files/features/previews/presentation/preview_action_bar.dart';
 import 'package:mechanix_files/l10n/app_localizations.dart';
@@ -11,16 +10,9 @@ import 'package:video_player/video_player.dart';
 /// Video player. Starts playing full screen; a tap shows the top bar and
 /// controls.
 class VideoPreview extends StatefulWidget {
-  final BuildContext rootContext;
   final String filePath;
-  final FileExplorerPageState? state;
 
-  const VideoPreview({
-    super.key,
-    required this.filePath,
-    required this.rootContext,
-    this.state,
-  });
+  const VideoPreview({super.key, required this.filePath});
 
   @override
   State<VideoPreview> createState() => _VideoPreviewState();
@@ -161,8 +153,7 @@ class _VideoPreviewState extends State<VideoPreview> {
               ? buildPreviewAppBar(
                 context: context,
                 path: widget.filePath,
-                state: widget.state,
-                rootContext: widget.rootContext,
+                beforeOpenWith: _controller.pause,
               )
               : null,
       body:

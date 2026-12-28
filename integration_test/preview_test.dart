@@ -15,6 +15,7 @@ import 'package:mechanix_files/l10n/app_localizations.dart';
 import 'package:file/memory.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/main.dart' as app;
+import 'package:re_editor/re_editor.dart';
 import 'package:widgets/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,10 +37,9 @@ void main() {
     }
 
     Finder findItem(String name) {
+      // A row's name; its MiddleEllipsisText also builds a Text with it.
       return find.byWidgetPredicate(
-        (widget) =>
-            (widget is MiddleEllipsisText && widget.text == name) ||
-            (widget is Text && widget.data == name),
+        (widget) => widget is MiddleEllipsisText && widget.text == name,
       );
     }
 
@@ -97,10 +97,9 @@ void main() {
         // Allow time to read file from memory filesystem
         await tester.pump(const Duration(milliseconds: 1000));
         expect(find.byType(CodePreview), findsOneWidget);
-        expect(
-          find.textContaining('Hello, code preview world!'),
-          findsAtLeastNWidgets(1),
-        );
+        // CodeEditor paints the text itself: check what it holds.
+        final editor = tester.widget<CodeEditor>(find.byType(CodeEditor));
+        expect(editor.controller?.text, 'Hello, code preview world!');
 
         // Go back using PreviewActionBar's back button
         await tester.tap(findIconButtonByAsset(FileIcons.back));
@@ -125,22 +124,33 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(FileExplorerPage), findsOneWidget);
 
-        // 4. Verify Video Preview
+        // 4. Verify Video Preview. The player reads the real disk, where this
+        // in-memory file isn't: the preview closes as damaged.
         await tester.tap(findItemTile('test.mp4'));
         await tester.pumpAndSettle();
-        // VideoPlayer might be loading, but check that VideoPreview widget is visible
-        expect(find.byType(VideoPreview), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.byType(VideoPreview), findsNothing);
+        expect(find.text(localizations.fileMayBeDamaged), findsOneWidget);
 
-        await tester.tap(findIconButtonByAsset(FileIcons.back));
+        await tester.tap(
+          find.byKey(const ValueKey('error_sheet_close_button')),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(FileExplorerPage), findsOneWidget);
 
-        // 5. Verify PDF Preview
+        // 5. Verify PDF Preview. pdfium reads the real disk too: the preview
+        // closes as damaged.
         await tester.tap(findItemTile('test.pdf'));
         await tester.pumpAndSettle();
-        expect(find.byType(PdfPreview), findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.byType(PdfPreview), findsNothing);
+        expect(find.text(localizations.fileMayBeDamaged), findsOneWidget);
 
-        await tester.tap(findIconButtonByAsset(FileIcons.back));
+        await tester.tap(
+          find.byKey(const ValueKey('error_sheet_close_button')),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(FileExplorerPage), findsOneWidget);
       },

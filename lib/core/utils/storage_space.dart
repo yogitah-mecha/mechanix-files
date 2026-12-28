@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:isolate';
 
+import 'package:file/local.dart';
 import 'package:mechanix_files/core/constants/errno.dart';
+import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/app_logger.dart';
 import 'package:mechanix_files/core/utils/file_system_utils.dart';
 import 'package:path/path.dart' as p;
@@ -109,6 +111,11 @@ Future<bool> isOnSlowMount(String path) async {
   return mount != null && isSlowMount(mount);
 }
 
+/// Whether this user may write in [path]. True on an in-memory file system
+/// (tests): the kernel only sees the real disk.
+bool isWritable(String path) =>
+    AppFileSystem.instance is! LocalFileSystem || canWritePath(path);
+
 /// Whether [paths] can be removed from their folders, as Dolphin checks.
 /// Slow storage isn't asked (it can hang); the move reports errors.
 Future<bool> canMoveFrom(Iterable<String> paths) async {
@@ -116,7 +123,7 @@ Future<bool> canMoveFrom(Iterable<String> paths) async {
   for (final folder in paths.map(p.dirname).toSet()) {
     final mount = await mountEntryOf(folder, mounts);
     if (mount != null && isSlowMount(mount)) continue;
-    if (!canWritePath(folder)) return false;
+    if (!isWritable(folder)) return false;
   }
   return true;
 }
@@ -157,7 +164,7 @@ class StorageProbe {
     ];
   }
 
-  bool canWrite(String path) => canWritePath(path);
+  bool canWrite(String path) => isWritable(path);
 }
 
 /// Why a file operation failed, from its error.

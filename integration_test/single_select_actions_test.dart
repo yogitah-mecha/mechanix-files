@@ -26,6 +26,7 @@ void main() {
   late String srcPath;
   late String destPath;
 
+
   Finder findIconButtonByAsset(String assetPath) {
     return find.byWidgetPredicate((widget) {
       if (widget is! MechanixIconButton) return false;
@@ -40,11 +41,30 @@ void main() {
     });
   }
 
+  /// Back to the home page. Waits for any snackbar to close first: it
+  /// shows at the top, over the back button.
+  Future<void> goHome(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
+      await tester.tap(findIconButtonByAsset(FileIcons.back).last);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  /// Taps a menu item, scrolling it into view first: the menu can be
+  /// taller than the test window.
+  Future<void> tapMenuItem(WidgetTester tester, Finder item) async {
+    await tester.ensureVisible(item);
+    await tester.pumpAndSettle();
+    await tester.tap(item);
+  }
+
+
   Finder findItem(String name) {
+    // A row's name; its MiddleEllipsisText also builds a Text with it.
     return find.byWidgetPredicate(
-      (widget) =>
-          (widget is MiddleEllipsisText && widget.text == name) ||
-          (widget is Text && widget.data == name),
+      (widget) => widget is MiddleEllipsisText && widget.text == name,
     );
   }
 
@@ -104,12 +124,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Back to home (pop all explorer pages to return to FileHomePage)
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          expect(backButton, findsWidgets);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // Navigate to Downloads
         await tester.tap(find.text(localizations.downloads));
@@ -126,12 +141,7 @@ void main() {
         expect(fs.directory(destPath).existsSync(), isTrue);
 
         // Back home (pop all explorer pages to return to FileHomePage)
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          expect(backButton, findsWidgets);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         expect(find.text(localizations.filesHomeTitle), findsOneWidget);
 
@@ -176,11 +186,7 @@ void main() {
         expect(fs.directory(srcPath).existsSync(), isFalse);
 
         // Back home (pop all explorer pages to return to FileHomePage)
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // Reset filesystem state
         if (fs.directory(destPath).existsSync()) {
@@ -201,7 +207,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Rename
-        await tester.tap(find.text(localizations.rename));
+        await tapMenuItem(tester, find.text(localizations.rename));
         await tester.pumpAndSettle();
 
         // Enter new name and submit
@@ -229,11 +235,7 @@ void main() {
         }
 
         // Back home to clean stack
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // 4. File Info Flow
         // Navigate to Documents
@@ -246,7 +248,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Info
-        await tester.tap(find.text(localizations.fileInfo));
+        await tapMenuItem(tester, find.text(localizations.fileInfo));
         await tester.pumpAndSettle();
 
         // Verify FileDetailsDialog is displayed
@@ -258,11 +260,7 @@ void main() {
         expect(find.byType(FileDetailsDialog), findsNothing);
 
         // Back home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // 5. New Folder with Single Item Flow
         // Navigate to Documents
@@ -275,7 +273,10 @@ void main() {
         await tester.pumpAndSettle();
 
         // New folder with single item
-        await tester.tap(find.text(localizations.newFolderWithSingleItem));
+        await tapMenuItem(
+          tester,
+          find.text(localizations.newFolderWithSingleItem),
+        );
         await tester.pumpAndSettle();
 
         // Dialog / Sheet shows up to name the new folder. Enter name and submit.
@@ -305,11 +306,7 @@ void main() {
         }
 
         // Back home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         // 6. Move to Trash Flow
         // Navigate to Documents
@@ -322,7 +319,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Move to Trash
-        await tester.tap(find.text(localizations.moveToTrash));
+        await tapMenuItem(tester, find.text(localizations.moveToTrash));
         await tester.pumpAndSettle();
 
         // Confirm Move to Trash inside Dialog
@@ -351,11 +348,7 @@ void main() {
         }
 
         // Back home
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
 
         expect(find.text(localizations.filesHomeTitle), findsOneWidget);
       },
@@ -378,11 +371,18 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(SingleSelectActionsMenu), findsOneWidget);
 
-        await tester.tap(find.byKey(const ValueKey('single_select_compress')));
+        await tapMenuItem(
+          tester,
+          find.byKey(const ValueKey('single_select_compress')),
+        );
         await tester.pumpAndSettle();
 
         // Name sheet, prefilled with "<item>.zip".
-        final field = find.byKey(const ValueKey('compress_name_field'));
+        // MechanixTextField passes its key on to its TextField.
+        final field = find.descendant(
+          of: find.byKey(const ValueKey('compress_name_field')),
+          matching: find.byType(TextField),
+        );
         expect(field, findsOneWidget);
         expect(
           find.descendant(of: field, matching: find.text('$testItemName.zip')),
@@ -398,11 +398,7 @@ void main() {
           isFalse,
         );
 
-        while (find.byType(FileExplorerPage).evaluate().isNotEmpty) {
-          final backButton = findIconButtonByAsset(FileIcons.back);
-          await tester.tap(backButton.last);
-          await tester.pumpAndSettle();
-        }
+        await goHome(tester);
         expect(find.text(localizations.filesHomeTitle), findsOneWidget);
       },
     );

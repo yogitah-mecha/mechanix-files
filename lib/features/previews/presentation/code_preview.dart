@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:mechanix_files/core/constants/icons.dart';
 import 'package:mechanix_files/core/utils/app_file_system.dart';
 import 'package:mechanix_files/core/utils/snackbar.dart';
-import 'package:mechanix_files/features/files_explorer/presentation/file_explorer.dart';
 import 'package:mechanix_files/features/previews/data/code_languages.dart';
 import 'package:mechanix_files/features/previews/data/code_search.dart';
 import 'package:mechanix_files/features/previews/data/code_syntax.dart';
@@ -28,15 +27,8 @@ import 'package:widgets/widgets.dart';
 /// Text/code viewer and editor with syntax highlighting and search.
 class CodePreview extends StatefulWidget {
   final String filePath;
-  final FileExplorerPageState? state;
-  final BuildContext rootContext;
 
-  const CodePreview({
-    super.key,
-    required this.filePath,
-    required this.rootContext,
-    this.state,
-  });
+  const CodePreview({super.key, required this.filePath});
 
   @override
   State<CodePreview> createState() => _CodePreviewState();
@@ -532,8 +524,6 @@ class _CodePreviewState extends State<CodePreview> {
       appBar = buildPreviewAppBar(
         context: context,
         path: widget.filePath,
-        state: widget.state,
-        rootContext: widget.rootContext,
         backgroundColor: colorScheme.surfaceContainer,
       );
     }
